@@ -259,9 +259,10 @@ legitimate.
 
 `metadata.json` is also the completion marker that `is_preprocessed_dataset` keys on, so it is
 written last and a publish never leaves it beside an incomplete payload. A local bake writes into a sibling
-of the destination (`<output>.halo-staging`) and swaps it in by rename. If staged readback rejects a direct
-Arrow stream, the bake clears the stage and retries once through the ordinary loader and writer under the
-same lock. It reopens that artifact before publishing. A failed bake leaves the previous dataset intact.
+of the destination (`<output>.halo-staging`) and swaps it in by rename. The direct Arrow bake checks the
+staged split and stream references before readback. If validation rejects the direct artifact, the bake
+clears the stage and retries once through the ordinary loader and writer under the same lock. It reopens
+that artifact before publishing. A failed bake leaves the previous dataset intact.
 
 An S3 or Hub output is baked beside the scratch directory below (`prepare-dataset-<md5>.halo-staging` under `HF_DATASETS_CACHE`) and uploaded from it; a
 failed upload keeps it and names it until the next run to that output, and `s3.py push <dir> <uri> --overwrite`

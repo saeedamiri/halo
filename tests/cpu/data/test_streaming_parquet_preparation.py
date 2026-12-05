@@ -25,6 +25,8 @@ from halo.data.preprocessed.prepare_dataset_tool import (
 )
 from halo.data.sources.loading import load_preprocessed_dataset
 
+_MISSING = object()
+
 
 @pytest.fixture
 def local_tokenizer(tmp_path, monkeypatch):
@@ -89,7 +91,18 @@ def test_streamed_bake_reopens_exact_stock_rows_and_metadata(
     assert batch["labels"][0, boundary].item() == -100
 
 
-@pytest.mark.parametrize("fault", ["missing-direct", "interrupted", "missing-replay", "filesystem-error"])
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "missing-direct",
+        "null-direct",
+        "late-escape",
+        "interrupted",
+        "missing-replay",
+        "filesystem-error",
+        "reader-type",
+    ],
+)
 def test_streamed_bake_recovers_only_from_direct_artifact_rejection(local_tokenizer, tmp_path, monkeypatch, fault):
     _, model = local_tokenizer
     monkeypatch.setenv("HF_DATASETS_CACHE", str(tmp_path / "cache"))
@@ -108,6 +121,7 @@ def test_streamed_bake_recovers_only_from_direct_artifact_rejection(local_tokeni
     read = DatasetDict.load_from_disk
     attempts = []
     direct_marker = staged / "direct-only"
+    recovers = fault in ("missing-direct", "null-direct", "late-escape")
 
     def reopen(path, *args, **kwargs):
         if Path(path) == staged:
@@ -122,8 +136,16 @@ def test_streamed_bake_recovers_only_from_direct_artifact_rejection(local_tokeni
                     raise KeyboardInterrupt("staged readback")
                 if fault == "filesystem-error":
                     raise OSError("staged readback")
+                if fault == "reader-type":
+                    raise TypeError("reader failed with intact controls")
                 direct_marker.touch()
-                packed.unlink()
+                if fault in ("null-direct", "late-escape"):
+                    state_path = packed.parent / "state.json"
+                    state = json.loads(state_path.read_text(encoding="utf-8"))
+                    state["_data_files"] = None if fault == "null-direct" else [{"filename": "../train/packed.arrow"}]
+                    state_path.write_text(json.dumps(state), encoding="utf-8")
+                else:
+                    packed.unlink()
             else:
                 attempts.append("ordinary")
                 assert not direct_marker.exists()
@@ -132,7 +154,7 @@ def test_streamed_bake_recovers_only_from_direct_artifact_rejection(local_tokeni
         return read(path, *args, **kwargs)
 
     monkeypatch.setattr(DatasetDict, "load_from_disk", reopen)
-    if fault == "missing-direct":
+    if recovers:
         run_dataset_preparation(args, config)
         assert load_preprocessed_dataset(str(destination))["train"].to_list() == [
             {"input_ids": [4, 4, 1, 4, 3, 1], "seq_lengths": [3, 3]}
@@ -143,16 +165,88 @@ def test_streamed_bake_recovers_only_from_direct_artifact_rejection(local_tokeni
             "interrupted": (KeyboardInterrupt, "staged readback"),
             "missing-replay": (FileNotFoundError, r"\.arrow"),
             "filesystem-error": (OSError, "staged readback"),
+            "reader-type": (TypeError, "reader failed with intact controls"),
         }[fault]
         with pytest.raises(failure, match=message):
             run_dataset_preparation(args, config)
         assert load_from_disk(destination)["train"].data.table.equals(saved)
 
-    expected_attempts = ["direct", "ordinary"] if fault in ("missing-direct", "missing-replay") else ["direct"]
+    expected_attempts = ["direct", "ordinary"] if recovers or fault == "missing-replay" else ["direct"]
     assert attempts == expected_attempts
     assert not staged.exists()
     assert not scratch.exists()
     assert not any(thread.name.startswith("halo-parquet-pack") for thread in threading.enumerate())
+
+
+@pytest.mark.parametrize(
+    ("control", "key", "value"),
+    [
+        ("dataset_dict.json", None, None),
+        ("dataset_dict.json", "splits", _MISSING),
+        ("dataset_dict.json", "splits", "train"),
+        ("dataset_dict.json", "splits", ["train", "../test"]),
+        ("train/state.json", None, "{"),
+        ("train/state.json", "_split", "validation"),
+        ("train/state.json", "_data_files", _MISSING),
+        ("train/state.json", "_data_files", None),
+        ("train/state.json", "_data_files", {"filename": "data.arrow"}),
+        ("train/state.json", "_data_files", []),
+        ("train/state.json", "_data_files", [None]),
+        ("train/state.json", "_data_files", [{}]),
+        ("train/state.json", "_data_files", [{"filename": 4}]),
+        ("train/state.json", "_data_files", [{"filename": "../../outside.arrow"}]),
+    ],
+)
+def test_streamed_bake_rejects_bad_controls_before_opening_the_direct_artifact(
+    local_tokenizer, tmp_path, monkeypatch, control, key, value
+):
+    _, model = local_tokenizer
+    monkeypatch.setenv("HF_DATASETS_CACHE", str(tmp_path / "cache"))
+    source = tmp_path / "source.parquet"
+    destination = tmp_path / "prepared"
+    staged = destination.with_name(destination.name + PUBLISH_STAGING_SUFFIX)
+    outside = tmp_path / "outside.arrow"
+    outside.write_bytes(b"untouched")
+    pq.write_table(pa.table({"text": ["a b", "b a"]}), source)
+    config = PreprocessingConfig(
+        model_name_or_path=str(model), mode="text", pack_sequences=True, max_length=4096, num_proc=2
+    )
+    saved = DatasetDict.save_to_disk
+    read = DatasetDict.load_from_disk
+    direct_written = []
+    reopened = []
+
+    def damage_control(self, path, *args, **kwargs):
+        saved(self, path, *args, **kwargs)
+        if (staged / "train" / "packed.arrow").is_file() and Path(path) == staged:
+            direct_written.append(path)
+            target = staged / control
+            if key is None:
+                if value is None:
+                    target.unlink()
+                else:
+                    target.write_text(value, encoding="utf-8")
+            else:
+                payload = json.loads(target.read_text(encoding="utf-8"))
+                if value is _MISSING:
+                    del payload[key]
+                else:
+                    payload[key] = value
+                target.write_text(json.dumps(payload), encoding="utf-8")
+
+    def reopen(path, *args, **kwargs):
+        if Path(path) == staged:
+            assert not (staged / "train" / "packed.arrow").exists()
+            reopened.append(path)
+        return read(path, *args, **kwargs)
+
+    monkeypatch.setattr(DatasetDict, "save_to_disk", damage_control)
+    monkeypatch.setattr(DatasetDict, "load_from_disk", reopen)
+    run_dataset_preparation(PrepareDatasetArguments(input=str(source), output=str(destination)), config)
+    assert len(direct_written) == len(reopened) == 1
+    assert load_from_disk(destination)["train"].to_list() == [{"input_ids": [3, 4, 1, 4, 3, 1], "seq_lengths": [3, 3]}]
+    assert outside.read_bytes() == b"untouched"
+    assert not staged.exists()
 
 
 def test_native_bfd_matches_trl_on_sliced_fifo_groups(tmp_path):
