@@ -217,10 +217,12 @@ def encode_text_ids(
     truncate: bool,
     threads: int = 1,
     pack_width: int | None = None,
+    packed_backend: tokenizers.Tokenizer | None = None,
 ) -> pa.ListArray:
     """Encode retained documents in order, and optionally clip the finished IDs for BFD."""
     documents = [text for text in texts if isinstance(text, str) and text]
-    encode = functools.partial(tokenizer.backend_tokenizer.encode_batch_fast, add_special_tokens=False)
+    backend = packed_backend if packed_backend is not None else tokenizer.backend_tokenizer
+    encode = functools.partial(backend.encode_batch_fast, add_special_tokens=False)
     if threads > 1:
         chunks = [documents[i : i + _TEXTS_PER_ENCODING] for i in range(0, len(documents), _TEXTS_PER_ENCODING)]
         # The backend releases the GIL, and callers disable its own pool when sharing it across Python threads.
