@@ -203,3 +203,7 @@ def test_changed_backend_is_ineligible(pinned_model, tmp_path):
     assert tokenizer.backend_tokenizer.to_str() != state
     with native_prefix.native_prefix_encoder(tokenizer.backend_tokenizer.to_str(), tmp_path) as encoder:
         assert encoder is None
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))
