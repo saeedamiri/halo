@@ -187,6 +187,11 @@ def test_streamed_bake_recovers_only_from_direct_artifact_rejection(local_tokeni
         ("dataset_dict.json", "splits", ["train", "../test"]),
         ("train/state.json", None, "{"),
         ("train/state.json", "_split", "validation"),
+        ("train/state.json", "_format_kwargs", None),
+        ("train/state.json", "_format_type", "numpy"),
+        ("train/state.json", "_format_columns", ["input_ids"]),
+        ("train/state.json", "_output_all_columns", 0),
+        ("train/state.json", "_fingerprint", _MISSING),
         ("train/state.json", "_data_files", _MISSING),
         ("train/state.json", "_data_files", None),
         ("train/state.json", "_data_files", {"filename": "data.arrow"}),
@@ -195,6 +200,9 @@ def test_streamed_bake_recovers_only_from_direct_artifact_rejection(local_tokeni
         ("train/state.json", "_data_files", [{}]),
         ("train/state.json", "_data_files", [{"filename": 4}]),
         ("train/state.json", "_data_files", [{"filename": "../../outside.arrow"}]),
+        ("train/dataset_info.json", "features", []),
+        ("train/dataset_info.json", "features", _MISSING),
+        ("train/dataset_info.json", "version", []),
     ],
 )
 def test_streamed_bake_rejects_bad_controls_before_opening_the_direct_artifact(
