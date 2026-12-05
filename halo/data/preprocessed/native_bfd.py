@@ -90,9 +90,13 @@ def pack_native_bfd(ids: pa.ListArray, width: int, library: ctypes.CDLL) -> pa.T
     )
     if not 0 < count <= len(ids) or token_ends[count] != token_count or segment_ends[count] != len(ids):
         raise NativeBFDResultError("Native BFD did not return every token and document in its input group")
+    if count < len(ids):
+        # Arrow only exposes the slice size for a NumPy view, which would keep the full offsets alive.
+        token_ends = token_ends[: count + 1].copy()
+        segment_ends = segment_ends[: count + 1].copy()
     return pa.table(
         {
-            "input_ids": pa.ListArray.from_arrays(token_ends[: count + 1], output),
-            "seq_lengths": pa.ListArray.from_arrays(segment_ends[: count + 1], segments),
+            "input_ids": pa.ListArray.from_arrays(token_ends, output),
+            "seq_lengths": pa.ListArray.from_arrays(segment_ends, segments),
         }
     )
