@@ -12,7 +12,7 @@ from trl.data_utils import _pack_bfd
 
 from halo.checkpoint.atomic import PUBLISH_STAGING_SUFFIX
 from halo.data.collators.packing import DataCollatorWithPacking
-from halo.data.preprocessed import preparation, streaming_parquet
+from halo.data.preprocessed import native_bfd, preparation, streaming_parquet
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.native_bfd import native_bfd_library, pack_native_bfd
 from halo.data.preprocessed.prepare_dataset_tool import PrepareDatasetArguments, run_dataset_preparation
@@ -33,8 +33,10 @@ def local_tokenizer(tmp_path, monkeypatch):
     return tokenizer, path
 
 
-@pytest.mark.parametrize("reject", [False, True])
-def test_streamed_bake_reopens_exact_stock_rows_and_metadata(local_tokenizer, tmp_path, monkeypatch, caplog, reject):
+@pytest.mark.parametrize(("reject", "has_compiler"), [(False, True), (False, False), (True, True)])
+def test_streamed_bake_reopens_exact_stock_rows_and_metadata(
+    local_tokenizer, tmp_path, monkeypatch, caplog, reject, has_compiler
+):
     tokenizer, model = local_tokenizer
     source = tmp_path / "source.parquet"
     texts = ["a b", "b c a", "c a", "b", "c b a c", "c "] * 167 + ["a " * 4097, "b </s>"]
@@ -48,9 +50,13 @@ def test_streamed_bake_reopens_exact_stock_rows_and_metadata(local_tokenizer, tm
     with monkeypatch.context() as control:
         control.setattr(streaming_parquet, "supports_packed_arrow_publication", lambda: False)
         run_dataset_preparation(PrepareDatasetArguments(input=str(source), output=str(stock)), config)
+    if not has_compiler:
+        monkeypatch.setattr(native_bfd.shutil, "which", lambda _: None)
     with caplog.at_level(logging.INFO):
         run_dataset_preparation(PrepareDatasetArguments(input=str(source), output=str(streamed)), config)
     assert "Streaming local Parquet" in caplog.text
+    if not has_compiler:
+        assert "no supported C compiler is available" in caplog.text
     assert ("rejected raw documents" in caplog.text) == reject
     assert (streamed / "train" / "packed.arrow").is_file() == (not reject)
     expected = load_from_disk(stock)["train"]

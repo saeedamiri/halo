@@ -100,5 +100,21 @@ def test_tokenize_dataset_with_frontend_special_setting(tokenizer, tmp_path, mon
     assert list(tokenize_dataset(source, tokenizer, config)) == expected
 
 
+def test_tokenize_dataset_keeps_file_backed_selections_distinct(tokenizer, tmp_path, monkeypatch):
+    monkeypatch.setenv("HF_DATASETS_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setenv("TOKENIZERS_PARALLELISM", "false")
+    values = ["a", "世界", "é", "é", "١٢"]
+    path = tmp_path / "source"
+    datasets.Dataset.from_dict({"text": values}).save_to_disk(path)
+    source = datasets.load_from_disk(path)
+    config = PreprocessingConfig(model_name_or_path="local", mode="text", pack_sequences=True, num_proc=2)
+    for indices in ([0, 1], [1, 2], [4, 0]):
+        dataset = source.select(indices)
+        expected = _stock_rows(
+            tokenizer, [values[i] for i in indices], append_eos=True, truncate=False, width=config.max_length
+        )
+        assert list(tokenize_dataset(dataset, tokenizer, config)) == expected
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))
