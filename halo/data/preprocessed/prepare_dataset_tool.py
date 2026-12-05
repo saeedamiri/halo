@@ -20,8 +20,9 @@ from halo.checkpoint.atomic import DISPLACED_SUFFIX, clear_staging_path
 from halo.data.collators.collator_rules import reject_unpackable_family
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS
 from halo.data.pipeline.coordinated_map import dataset_num_proc_override, ensure_cache_dir, scratch_dataset_maps
-from halo.data.preprocessed.metadata import PreprocessingConfig
-from halo.data.preprocessed.preparation import preprocess_dataset
+from halo.data.preprocessed.metadata import PreprocessedDatasetMetadata, PreprocessingConfig
+from halo.data.preprocessed.preparation import finish_preprocessed_dataset, preprocess_dataset
+from halo.data.preprocessed.streaming_parquet import stream_packed_parquet
 from halo.data.render_columns import reject_missing_render_column
 from halo.data.sources.loading import load_dataset_from_source, split_train_test
 from halo.data.sources.paths import EVAL_SPLIT_NAMES, METADATA_FILE, parse_dataset_destination, parse_s3_uri
@@ -268,14 +269,17 @@ def bake(
         metadata = preprocess_dataset(
             dataset=dataset, tokenizer_or_processor=tokenizer_or_processor, config=config, output_dir=output_dir
         )["metadata"]
+    _log_prepared_dataset(metadata, is_vlm=config.is_vlm)
 
+
+def _log_prepared_dataset(metadata: PreprocessedDatasetMetadata, *, is_vlm: bool) -> None:
     logger.info("=" * 60)
     logger.info("Preprocessing Complete")
     logger.info("=" * 60)
     logger.info(f"Train examples: {metadata.total_train_examples}")
     logger.info(f"Test examples: {metadata.total_test_examples}")
     logger.info(f"Num shards: {metadata.num_shards}")
-    if config.is_vlm:
+    if is_vlm:
         logger.info(f"VLM mode: {metadata.is_vlm}")
         logger.info(f"Has pixel_values: {metadata.has_pixel_values}")
     else:
@@ -344,16 +348,28 @@ def run_dataset_preparation(args: PrepareDatasetArguments, config: Preprocessing
             staged = stage_local_output(destination, args.overwrite)
         else:
             staged = stage_remote_output(output_type, output_key, scratch, args)
-        tokenizer_or_processor = load_vlm_processor(config) if config.is_vlm else load_tokenizer(config)
-        dataset = load_input_dataset(args)
-        require_declared_columns(dataset, config, args.input)
+        packed = None
         try:
-            bake(dataset, tokenizer_or_processor, config, staged, scratch)
+            tokenizer_or_processor = load_vlm_processor(config) if config.is_vlm else load_tokenizer(config)
+            if output_type == "local" and config.pack_sequences and args.test_size is None:
+                packed = stream_packed_parquet(args.input, tokenizer_or_processor, config, staged, scratch)
+            if packed is None:
+                dataset = load_input_dataset(args)
+                require_declared_columns(dataset, config, args.input)
+                bake(dataset, tokenizer_or_processor, config, staged, scratch)
+            else:
+                metadata = finish_preprocessed_dataset(
+                    {"train": packed}, tokenizer_or_processor, config, staged, packed_stream=True
+                )["metadata"]
+                _log_prepared_dataset(metadata, is_vlm=False)
             if output_type == "local":
                 publish_local_output(staged, destination)
         except BaseException:
             shutil.rmtree(staged, ignore_errors=True)
             raise
+        finally:
+            if output_type == "local":
+                shutil.rmtree(scratch, ignore_errors=True)
         if output_type != "local":
             publish_remote_output(staged, output_type, output_key, args)
 

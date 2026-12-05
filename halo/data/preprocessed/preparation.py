@@ -10,6 +10,7 @@ from datasets import Dataset, DatasetDict
 from halo.data.chat_render import resolve_final_turn_closers
 from halo.data.pipeline.coordinated_map import coordinated_pack, resolve_map_num_proc
 from halo.data.preprocessed.metadata import PreprocessedDatasetMetadata, PreprocessingConfig, is_chat_bake
+from halo.data.preprocessed.packed_arrow import save_packed_train
 from halo.data.preprocessed.shard_index import SHARD_INDEX_FILE, ShardIndex, ShardInfo, write_stamped_sidecar
 from halo.data.preprocessed.tokenization import resolve_label_eos_token_ids, tokenize_dataset, tokenize_vlm_dataset
 from halo.data.sources.paths import METADATA_FILE, eval_split_name
@@ -161,7 +162,12 @@ def _has_pixel_values(tokenized: dict[str, Dataset], config: PreprocessingConfig
 
 
 def _write_artifact(
-    splits: dict[str, Dataset], metadata: PreprocessedDatasetMetadata, config: PreprocessingConfig, output_dir: str
+    splits: dict[str, Dataset],
+    metadata: PreprocessedDatasetMetadata,
+    config: PreprocessingConfig,
+    output_dir: str,
+    *,
+    packed_stream: bool,
 ) -> dict[str, ShardIndex] | None:
     """Save the splits, sharded at ``num_shards > 1``, then the stamp; returns a sharded artifact's shard indices."""
     os.makedirs(output_dir, exist_ok=True)
@@ -174,6 +180,8 @@ def _write_artifact(
             shard_indices[split] = index
             write_stamped_sidecar(os.path.join(output_dir, split, SHARD_INDEX_FILE), index)
         _warn_on_shard_count_ceiling(shard_indices, config.num_shards)
+    elif packed_stream:
+        save_packed_train(splits["train"], output_dir)
     else:
         # No shard index: every rank loads the whole dataset and its DataLoader splits by DP rank, at any DP size.
         DatasetDict(splits).save_to_disk(output_dir)
@@ -183,32 +191,17 @@ def _write_artifact(
     return shard_indices
 
 
-def preprocess_dataset(
-    dataset: Dataset | DatasetDict,
+def finish_preprocessed_dataset(
+    tokenized: dict[str, Dataset],
     tokenizer_or_processor: Any,
     config: PreprocessingConfig,
-    output_dir: str | None = None,
+    output_dir: str | None,
+    *,
+    eos_token_ids: frozenset[int] | None = None,
+    packed_stream: bool = False,
 ) -> dict[str, Any]:
-    """Returns the baked ``train``/``test`` splits, ``metadata`` and, when sharded, ``shard_indices``."""
-    _reject_unconsumed_image_columns(dataset, config)
-    train_data, test_data = _resolve_baked_splits(dataset)
-
-    # Before tokenizing: training rejects a sharded dataset without a test split; an unsharded one gets a placeholder.
-    if output_dir is not None and config.num_shards > 1 and test_data is None:
-        raise ValueError(
-            f"num_shards={config.num_shards} writes a sharded dataset, which training refuses without a "
-            f"'test' split, and this input has none. Cut one with --test_size, or keep --num_shards at 1 "
-            f"for an unsharded dataset, which trains with a placeholder test split taken from train."
-        )
-
-    # The VLM tokenization takes the processor itself; the metadata needs the tokenizer it wraps.
+    """Stamp the baked splits and write their artifact when a destination is supplied."""
     tokenizer = resolve_tokenizer(tokenizer_or_processor) if config.is_vlm else tokenizer_or_processor
-    # Before any tokenization pass: the set reads the model config, and an unreadable one would surface only later.
-    eos_token_ids = (
-        resolve_label_eos_token_ids(config, tokenizer) if is_chat_bake(config.mode, config.is_vlm) else None
-    )
-    splits = {"train": train_data, "test": test_data}
-    tokenized = _tokenize_splits(splits, tokenizer_or_processor, config, eos_token_ids)
     metadata = PreprocessedDatasetMetadata(
         model_name=config.model_name_or_path,
         tokenizer_vocab_size=len(tokenizer),
@@ -233,7 +226,35 @@ def preprocess_dataset(
     )
     result = {**tokenized, "metadata": metadata}
     if output_dir is not None:
-        shard_indices = _write_artifact(tokenized, metadata, config, output_dir)
+        shard_indices = _write_artifact(tokenized, metadata, config, output_dir, packed_stream=packed_stream)
         if shard_indices is not None:
             result["shard_indices"] = shard_indices
     return result
+
+
+def preprocess_dataset(
+    dataset: Dataset | DatasetDict,
+    tokenizer_or_processor: Any,
+    config: PreprocessingConfig,
+    output_dir: str | None = None,
+) -> dict[str, Any]:
+    """Returns the baked ``train``/``test`` splits, ``metadata`` and, when sharded, ``shard_indices``."""
+    _reject_unconsumed_image_columns(dataset, config)
+    train_data, test_data = _resolve_baked_splits(dataset)
+
+    # Before tokenizing: training rejects a sharded dataset without a test split; an unsharded one gets a placeholder.
+    if output_dir is not None and config.num_shards > 1 and test_data is None:
+        raise ValueError(
+            f"num_shards={config.num_shards} writes a sharded dataset, which training refuses without a "
+            f"'test' split, and this input has none. Cut one with --test_size, or keep --num_shards at 1 "
+            f"for an unsharded dataset, which trains with a placeholder test split taken from train."
+        )
+
+    tokenizer = resolve_tokenizer(tokenizer_or_processor) if config.is_vlm else tokenizer_or_processor
+    eos_token_ids = (
+        resolve_label_eos_token_ids(config, tokenizer) if is_chat_bake(config.mode, config.is_vlm) else None
+    )
+    splits = _tokenize_splits({"train": train_data, "test": test_data}, tokenizer_or_processor, config, eos_token_ids)
+    return finish_preprocessed_dataset(
+        splits, tokenizer_or_processor, config, output_dir, eos_token_ids=eos_token_ids
+    )

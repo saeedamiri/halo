@@ -87,6 +87,9 @@ and last 64 rows raises when every label is `-100`.
 Single-process raw-text preparation can batch compatible fast HF tokenizers and write the retained rows directly to
 Arrow. The backend still applies the tokenizer's own normalization and literal special-token rules. With
 `pack_sequences: true`, the tokenize stage returns full documents and the packing strategy handles overflow.
+An unsharded local BFD bake can stream a compatible Parquet file in 1,000-document groups and validate its
+Arrow stream through the dataset reader before publishing. Rejected documents change pack group boundaries,
+so those inputs go through the ordinary loader and packer. Without a supported compiler the stream uses Arrow BFD.
 
 With `--train_on_completions_only` the completion-only `labels` are baked into the saved dataset under the span policy the artifact's own runtime collator applies (`mask_batch_to_completion_spans`): marker tokens trained, each turn's terminator bounded by the next marker start and the next turn of another role, and a span restarting after a block the template writes into the model's own turn (Gemma 4's tool reply, [Collators](collators.md#eos-pad-and-the-response-template)).
 
