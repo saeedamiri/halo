@@ -2,9 +2,13 @@
 
 import functools
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from transformers import PreTrainedTokenizer
+import pyarrow as pa
+import tokenizers
+import transformers
+from transformers import PreTrainedTokenizer, PreTrainedTokenizerFast
 
 from halo.data.chat_render import (
     render_chat_template,
@@ -28,6 +32,7 @@ _TEXT_RENDER_KNOBS = (
     "interleaved_thinking",
     *TEMPLATE_COLUMN_KNOBS,
 )
+_TEXTS_PER_ENCODING = 16
 
 
 def text_render_kwargs(args) -> dict[str, Any]:
@@ -152,6 +157,16 @@ def build_chat_row_processor(
     return process_row
 
 
+def _finish_text_ids(ids: list[int], max_length: int, eos_id: int | None, truncate: bool) -> list[int]:
+    if truncate:
+        cap = max_length - (eos_id is not None)
+        if len(ids) > cap:
+            ids = ids[:cap]
+    if eos_id is not None:
+        ids = ids + [eos_id]
+    return ids
+
+
 def build_text_row_processor(
     tokenizer: PreTrainedTokenizer,
     max_length: int,
@@ -162,21 +177,69 @@ def build_text_row_processor(
     """Row map for raw-text (pretraining) documents: a trailing EOS per document so packing keeps boundaries, the typed
     rejection row for empty text. ``truncate=False`` when packing leaves the overflow to the strategy (``bfd_split``
     keeps it, ``bfd`` drops it)."""
-    eos_id = tokenizer.eos_token_id
+    eos_id = tokenizer.eos_token_id if append_eos else None
 
     def process_row(row: dict[str, Any]) -> dict[str, Any]:
         text = row.get(text_field)
         if not isinstance(text, str) or not text:
             return build_rejection_row()
         ids = tokenizer(text, add_special_tokens=False, truncation=False)["input_ids"]
-        add_eos = append_eos and eos_id is not None
-        # Reserve the last slot for EOS before appending, so an at/over-max_length doc keeps its EOS.
-        if truncate:
-            cap = max_length - 1 if add_eos else max_length
-            if len(ids) > cap:
-                ids = ids[:cap]
-        if add_eos:
-            ids = ids + [eos_id]
+        ids = _finish_text_ids(ids, max_length, eos_id, truncate)
         return {"input_ids": ids, "attention_mask": [1] * len(ids)}
 
     return process_row
+
+
+def supports_text_batch_encoding(tokenizer: PreTrainedTokenizer) -> bool:
+    """Direct encoding requires the tested frontend and its raw text backend state."""
+    if (
+        type(tokenizer) is not PreTrainedTokenizerFast
+        or transformers.__version__ != "5.24.1"
+        or tokenizers.__version__ != "0.23.1"
+    ):
+        return False
+    backend = tokenizer.backend_tokenizer
+    return (
+        type(backend) is tokenizers.Tokenizer
+        and backend.padding is None
+        and backend.truncation is None
+        and backend.encode_special_tokens == tokenizer.split_special_tokens
+        and len(tokenizer) <= 2**31
+    )
+
+
+def encode_text_ids(
+    texts: list[str | None],
+    *,
+    tokenizer: PreTrainedTokenizerFast,
+    max_length: int,
+    append_eos: bool,
+    truncate: bool,
+    threads: int = 1,
+    pack_width: int | None = None,
+) -> pa.ListArray:
+    """Encode retained documents in order, and optionally clip the finished IDs for BFD."""
+    documents = [text for text in texts if isinstance(text, str) and text]
+    encode = functools.partial(tokenizer.backend_tokenizer.encode_batch_fast, add_special_tokens=False)
+    if threads > 1:
+        chunks = [documents[i : i + _TEXTS_PER_ENCODING] for i in range(0, len(documents), _TEXTS_PER_ENCODING)]
+        # The backend releases the GIL, and callers disable its own pool when sharing it across Python threads.
+        with ThreadPoolExecutor(max_workers=threads) as executor:
+            encoded = [item for chunk in executor.map(encode, chunks) for item in chunk]
+    else:
+        encoded = encode(documents)
+    eos_id = tokenizer.eos_token_id if append_eos else None
+    rows = []
+    for item in encoded:
+        ids = _finish_text_ids(item.ids, max_length, eos_id, truncate)
+        if ids:
+            rows.append(ids if pack_width is None else ids[:pack_width])
+    return pa.array(rows, type=pa.list_(pa.int32()))
+
+
+def encode_text_batch(texts: list[str | None], **options) -> pa.Table:
+    """Write stock raw-text columns with integer features even when the first batch is rejected."""
+    ids = encode_text_ids(texts, **options)
+    count = len(ids.values)
+    ones = pa.Array.from_buffers(pa.int8(), count, [None, pa.py_buffer(b"\1" * count)])
+    return pa.table({"input_ids": ids, "attention_mask": pa.ListArray.from_arrays(ids.offsets, ones)})
