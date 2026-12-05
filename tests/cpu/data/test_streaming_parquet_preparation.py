@@ -1,21 +1,28 @@
 import json
 import logging
+import threading
 from itertools import accumulate
+from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-from datasets import load_from_disk
+from datasets import DatasetDict, load_from_disk
+from filelock import FileLock, Timeout
 from tokenizers import Tokenizer, models, pre_tokenizers
 from transformers import GPT2Config, PreTrainedTokenizerFast
 from trl.data_utils import _pack_bfd
 
 from halo.checkpoint.atomic import PUBLISH_STAGING_SUFFIX
 from halo.data.collators.packing import DataCollatorWithPacking
-from halo.data.preprocessed import native_bfd, preparation, streaming_parquet
+from halo.data.preprocessed import native_bfd, streaming_parquet
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.native_bfd import native_bfd_library, pack_native_bfd
-from halo.data.preprocessed.prepare_dataset_tool import PrepareDatasetArguments, run_dataset_preparation
+from halo.data.preprocessed.prepare_dataset_tool import (
+    PrepareDatasetArguments,
+    bake_scratch_path,
+    run_dataset_preparation,
+)
 from halo.data.sources.loading import load_preprocessed_dataset
 
 
@@ -82,11 +89,14 @@ def test_streamed_bake_reopens_exact_stock_rows_and_metadata(
     assert batch["labels"][0, boundary].item() == -100
 
 
-@pytest.mark.parametrize("failure", [OSError, KeyboardInterrupt])
-def test_streamed_bake_cleans_unpublished_data_on_readback_failure(local_tokenizer, tmp_path, monkeypatch, failure):
+@pytest.mark.parametrize("fault", ["missing-direct", "interrupted", "missing-replay", "filesystem-error"])
+def test_streamed_bake_recovers_only_from_direct_artifact_rejection(local_tokenizer, tmp_path, monkeypatch, fault):
     _, model = local_tokenizer
+    monkeypatch.setenv("HF_DATASETS_CACHE", str(tmp_path / "cache"))
     source = tmp_path / "source.parquet"
     destination = tmp_path / "prepared"
+    staged = destination.with_name(destination.name + PUBLISH_STAGING_SUFFIX)
+    scratch = Path(bake_scratch_path(str(destination)))
     pq.write_table(pa.table({"text": ["a b", "c d"]}), source)
     config = PreprocessingConfig(
         model_name_or_path=str(model), mode="text", pack_sequences=True, max_length=4096, num_proc=2
@@ -95,15 +105,54 @@ def test_streamed_bake_cleans_unpublished_data_on_readback_failure(local_tokeniz
     run_dataset_preparation(args, config)
     saved = load_from_disk(destination)["train"].data.table
     pq.write_table(pa.table({"text": ["b b", "b a"]}), source)
+    read = DatasetDict.load_from_disk
+    attempts = []
+    direct_marker = staged / "direct-only"
 
-    def fail_readback(*args, **kwargs):
-        raise failure("staged readback")
+    def reopen(path, *args, **kwargs):
+        if Path(path) == staged:
+            with pytest.raises(Timeout):
+                FileLock(f"{scratch}.lock").acquire(timeout=0)
+            assert load_from_disk(destination)["train"].data.table.equals(saved)
 
-    monkeypatch.setattr(preparation, "save_packed_train", fail_readback)
-    with pytest.raises(failure, match="staged readback"):
+            packed = staged / "train" / "packed.arrow"
+            if packed.exists():
+                attempts.append("direct")
+                if fault == "interrupted":
+                    raise KeyboardInterrupt("staged readback")
+                if fault == "filesystem-error":
+                    raise OSError("staged readback")
+                direct_marker.touch()
+                packed.unlink()
+            else:
+                attempts.append("ordinary")
+                assert not direct_marker.exists()
+                if fault == "missing-replay":
+                    next((staged / "train").glob("*.arrow")).unlink()
+        return read(path, *args, **kwargs)
+
+    monkeypatch.setattr(DatasetDict, "load_from_disk", reopen)
+    if fault == "missing-direct":
         run_dataset_preparation(args, config)
-    assert load_from_disk(destination)["train"].data.table.equals(saved)
-    assert not destination.with_name(destination.name + PUBLISH_STAGING_SUFFIX).exists()
+        assert load_preprocessed_dataset(str(destination))["train"].to_list() == [
+            {"input_ids": [4, 4, 1, 4, 3, 1], "seq_lengths": [3, 3]}
+        ]
+        assert not (destination / "train" / "packed.arrow").exists()
+    else:
+        failure, message = {
+            "interrupted": (KeyboardInterrupt, "staged readback"),
+            "missing-replay": (FileNotFoundError, r"\.arrow"),
+            "filesystem-error": (OSError, "staged readback"),
+        }[fault]
+        with pytest.raises(failure, match=message):
+            run_dataset_preparation(args, config)
+        assert load_from_disk(destination)["train"].data.table.equals(saved)
+
+    expected_attempts = ["direct", "ordinary"] if fault in ("missing-direct", "missing-replay") else ["direct"]
+    assert attempts == expected_attempts
+    assert not staged.exists()
+    assert not scratch.exists()
+    assert not any(thread.name.startswith("halo-parquet-pack") for thread in threading.enumerate())
 
 
 def test_native_bfd_matches_trl_on_sliced_fifo_groups(tmp_path):

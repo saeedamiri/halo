@@ -21,6 +21,7 @@ from halo.data.collators.collator_rules import reject_unpackable_family
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS
 from halo.data.pipeline.coordinated_map import dataset_num_proc_override, ensure_cache_dir, scratch_dataset_maps
 from halo.data.preprocessed.metadata import PreprocessedDatasetMetadata, PreprocessingConfig
+from halo.data.preprocessed.packed_arrow import PackedArrowPublicationError, verify_packed_train
 from halo.data.preprocessed.preparation import finish_preprocessed_dataset, preprocess_dataset
 from halo.data.preprocessed.streaming_parquet import stream_packed_parquet
 from halo.data.render_columns import reject_missing_render_column
@@ -259,17 +260,25 @@ def bake_scratch_path(destination: str) -> str:
 
 
 def bake(
-    dataset: DatasetDict, tokenizer_or_processor, config: PreprocessingConfig, output_dir: str, scratch: str
+    dataset: DatasetDict,
+    tokenizer_or_processor,
+    config: PreprocessingConfig,
+    output_dir: str,
+    scratch: str,
+    *,
+    verify_packed: bool = False,
 ) -> None:
     """Every intermediate map writes ``scratch``, cleared of a killed bake's first and removed afterwards, since no
     later run re-reads them."""
     logger.info(f"Processing dataset into {output_dir}")
     shutil.rmtree(scratch, ignore_errors=True)
     with scratch_dataset_maps(scratch):
-        metadata = preprocess_dataset(
+        prepared = preprocess_dataset(
             dataset=dataset, tokenizer_or_processor=tokenizer_or_processor, config=config, output_dir=output_dir
-        )["metadata"]
-    _log_prepared_dataset(metadata, is_vlm=config.is_vlm)
+        )
+        if verify_packed:
+            verify_packed_train(prepared["train"], output_dir)
+    _log_prepared_dataset(prepared["metadata"], is_vlm=config.is_vlm)
 
 
 def _log_prepared_dataset(metadata: PreprocessedDatasetMetadata, *, is_vlm: bool) -> None:
@@ -349,19 +358,28 @@ def run_dataset_preparation(args: PrepareDatasetArguments, config: Preprocessing
         else:
             staged = stage_remote_output(output_type, output_key, scratch, args)
         packed = None
+        replay = False
         try:
             tokenizer_or_processor = load_vlm_processor(config) if config.is_vlm else load_tokenizer(config)
             if output_type == "local" and config.pack_sequences and args.test_size is None:
                 packed = stream_packed_parquet(args.input, tokenizer_or_processor, config, staged, scratch)
+            if packed is not None:
+                try:
+                    metadata = finish_preprocessed_dataset(
+                        {"train": packed}, tokenizer_or_processor, config, staged, packed_stream=True
+                    )["metadata"]
+                except PackedArrowPublicationError as exc:
+                    logger.warning("Direct Arrow publication rejected (%s). Replaying the ordinary bake.", exc)
+                    packed = None
+                    if os.path.lexists(staged):
+                        shutil.rmtree(staged)
+                    replay = True
+                else:
+                    _log_prepared_dataset(metadata, is_vlm=False)
             if packed is None:
                 dataset = load_input_dataset(args)
                 require_declared_columns(dataset, config, args.input)
-                bake(dataset, tokenizer_or_processor, config, staged, scratch)
-            else:
-                metadata = finish_preprocessed_dataset(
-                    {"train": packed}, tokenizer_or_processor, config, staged, packed_stream=True
-                )["metadata"]
-                _log_prepared_dataset(metadata, is_vlm=False)
+                bake(dataset, tokenizer_or_processor, config, staged, scratch, verify_packed=replay)
             if output_type == "local":
                 publish_local_output(staged, destination)
         except BaseException:
