@@ -8,6 +8,7 @@ import shutil
 from collections import deque
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from pathlib import Path
 
 import pyarrow as pa
@@ -22,6 +23,7 @@ from halo.data.pipeline.rejected_rows import report_rejected_rows
 from halo.data.pipeline.text_rows import encode_text_ids
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.native_bfd import NativeBFDResultError, native_bfd_library, pack_native_bfd
+from halo.data.preprocessed.native_prefix import NativePrefixEncoder, native_prefix_encoder
 from halo.data.preprocessed.packed_arrow import supports_packed_arrow_publication
 from halo.data.preprocessed.packed_queue import publish_packed_groups
 from halo.data.preprocessed.packed_text import build_packed_prefix_backend, resolve_packed_backend_state
@@ -88,9 +90,15 @@ def _text_groups(reader: pq.ParquetFile, field: str) -> Iterator[pa.Array]:
 
 
 def _pack_group(
-    text: pa.Array, batches: tuple[tuple[int, int], ...] | None, *, tokenizer, config, library, packed_backend
+    text: pa.Array,
+    batches: tuple[tuple[int, int], ...] | None,
+    *,
+    tokenizer,
+    config,
+    library,
+    packed_backend,
+    native_encoder: NativePrefixEncoder | None,
 ) -> pa.Table:
-    docs = text.to_pylist()
     encode = functools.partial(
         encode_text_ids,
         tokenizer=tokenizer,
@@ -100,10 +108,19 @@ def _pack_group(
         pack_width=config.max_length,
         packed_backend=packed_backend,
     )
-    if batches is None or len(batches) == 1:
-        ids = encode(docs)
+    if native_encoder is not None and batches is not None:
+        eos = tokenizer.eos_token_id if config.append_eos else None
+        encoded = [
+            native_encoder.encode(text.slice(start, end - start), config.max_length, eos, encode)
+            for start, end in batches
+        ]
+        ids = encoded[0] if len(encoded) == 1 else pa.concat_arrays(encoded)
     else:
-        ids = pa.concat_arrays([encode(docs[start:end]) for start, end in batches])
+        docs = text.to_pylist()
+        if batches is None or len(batches) == 1:
+            ids = encode(docs)
+        else:
+            ids = pa.concat_arrays([encode(docs[start:end]) for start, end in batches])
     if len(ids) != len(text):
         # Stock starts each BFD group after filtering, so the raw batch boundaries no longer apply.
         raise _UseDatasetBuilder("rejected raw documents change the BFD group boundaries")
@@ -126,10 +143,16 @@ def _write_stream(
     packed_backend,
     *,
     bounded_admission: bool,
+    native_encoder: NativePrefixEncoder | None,
 ) -> None:
     window = max(2, 2 * workers)
     pack = functools.partial(
-        _pack_group, tokenizer=tokenizer, config=config, library=library, packed_backend=packed_backend
+        _pack_group,
+        tokenizer=tokenizer,
+        config=config,
+        library=library,
+        packed_backend=packed_backend,
+        native_encoder=native_encoder,
     )
     with (
         pa.OSFile(str(path), "wb") as stream,
@@ -201,7 +224,7 @@ def stream_packed_parquet(
             folder.mkdir(parents=True)
             shutil.rmtree(scratch, ignore_errors=True)
             Path(scratch).mkdir(parents=True, exist_ok=True)
-            with native_bfd_library(Path(scratch)) as library:
+            with native_bfd_library(Path(scratch)) as library, ExitStack() as stack:
                 backend_state = resolve_packed_backend_state(tokenizer)
                 bounded_admission = backend_state is not None and library is not None
                 packed_backend = (
@@ -209,7 +232,14 @@ def stream_packed_parquet(
                     if backend_state is not None
                     else None
                 )
+                native_encoder = (
+                    stack.enter_context(native_prefix_encoder(backend_state, Path(scratch)))
+                    if bounded_admission
+                    else None
+                )
                 del backend_state
+                if native_encoder is not None:
+                    logger.info("Using native prefix encoding for packed Parquet")
                 logger.info(
                     "Streaming local Parquet with %d packing workers and %s BFD",
                     workers,
@@ -224,6 +254,7 @@ def stream_packed_parquet(
                     library,
                     packed_backend,
                     bounded_admission=bounded_admission,
+                    native_encoder=native_encoder,
                 )
             result = Dataset.from_file(str(output))
             report_rejected_rows(reader.metadata.num_rows, reader.metadata.num_rows, "raw-text tokenization")
