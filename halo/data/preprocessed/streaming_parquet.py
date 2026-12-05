@@ -1,5 +1,6 @@
 """Encode and pack ordered document groups from a single local Parquet file."""
 
+import functools
 import glob
 import logging
 import os
@@ -22,6 +23,7 @@ from halo.data.pipeline.text_rows import encode_text_ids
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.native_bfd import NativeBFDResultError, native_bfd_library, pack_native_bfd
 from halo.data.preprocessed.packed_arrow import supports_packed_arrow_publication
+from halo.data.preprocessed.packed_queue import publish_packed_groups
 from halo.data.preprocessed.packed_text import build_packed_prefix_backend, resolve_packed_backend_state
 from halo.data.preprocessed.tokenization import supports_text_batch_config
 from halo.data.sources.paths import data_file_builder, parse_dataset_source
@@ -77,14 +79,20 @@ def _text_groups(reader: pq.ParquetFile, field: str) -> Iterator[pa.Array]:
         if len(batch) != min(remaining, PACK_BATCH_ROWS) or batch.nbytes > _GROUP_BYTES:
             raise _UseDatasetBuilder("Parquet batch boundaries or bytes exceed the stream contract")
         remaining -= len(batch)
-        yield batch.column(index)
+        text = batch.column(index)
+        del batch
+        yield text
+        del text
     if remaining:
         raise _UseDatasetBuilder("Parquet row count differs from the decoded data")
 
 
-def _pack_group(text: pa.Array, tokenizer, config: PreprocessingConfig, library, packed_backend=None) -> pa.Table:
-    ids = encode_text_ids(
-        text.to_pylist(),
+def _pack_group(
+    text: pa.Array, batches: tuple[tuple[int, int], ...] | None, *, tokenizer, config, library, packed_backend
+) -> pa.Table:
+    docs = text.to_pylist()
+    encode = functools.partial(
+        encode_text_ids,
         tokenizer=tokenizer,
         max_length=config.max_length,
         append_eos=config.append_eos,
@@ -92,6 +100,10 @@ def _pack_group(text: pa.Array, tokenizer, config: PreprocessingConfig, library,
         pack_width=config.max_length,
         packed_backend=packed_backend,
     )
+    if batches is None or len(batches) == 1:
+        ids = encode(docs)
+    else:
+        ids = pa.concat_arrays([encode(docs[start:end]) for start, end in batches])
     if len(ids) != len(text):
         # Stock starts each BFD group after filtering, so the raw batch boundaries no longer apply.
         raise _UseDatasetBuilder("rejected raw documents change the BFD group boundaries")
@@ -105,17 +117,40 @@ def _pack_group(text: pa.Array, tokenizer, config: PreprocessingConfig, library,
 
 
 def _write_stream(
-    groups: Iterator[pa.Array], path: Path, workers: int, tokenizer, config, library, packed_backend
+    groups: Iterator[pa.Array],
+    path: Path,
+    workers: int,
+    tokenizer,
+    config,
+    library,
+    packed_backend,
+    *,
+    bounded_admission: bool,
 ) -> None:
-    pending = deque()
-    pending_bytes = 0
     window = max(2, 2 * workers)
-    output_bytes = 4 * PACK_BATCH_ROWS * config.max_length
+    pack = functools.partial(
+        _pack_group, tokenizer=tokenizer, config=config, library=library, packed_backend=packed_backend
+    )
     with (
         pa.OSFile(str(path), "wb") as stream,
         pa.ipc.new_stream(stream, _PACKED_SCHEMA) as writer,
         ThreadPoolExecutor(max_workers=workers, thread_name_prefix="halo-parquet-pack") as pool,
     ):
+        if bounded_admission:
+            publish_packed_groups(
+                groups,
+                pool,
+                pack,
+                writer.write_table,
+                window=window,
+                width=config.max_length,
+                append_eos=config.append_eos,
+            )
+            return
+
+        pending = deque()
+        pending_bytes = 0
+        output_bytes = 4 * PACK_BATCH_ROWS * config.max_length
 
         def finish_oldest() -> None:
             nonlocal pending_bytes
@@ -129,7 +164,7 @@ def _write_stream(
                 size = text.nbytes + output_bytes
                 while pending and (len(pending) >= window or pending_bytes + size > _PENDING_BYTES):
                     finish_oldest()
-                pending.append((pool.submit(_pack_group, text, tokenizer, config, library, packed_backend), size))
+                pending.append((pool.submit(pack, text, None), size))
                 pending_bytes += size
             while pending:
                 finish_oldest()
@@ -168,6 +203,7 @@ def stream_packed_parquet(
             Path(scratch).mkdir(parents=True, exist_ok=True)
             with native_bfd_library(Path(scratch)) as library:
                 backend_state = resolve_packed_backend_state(tokenizer)
+                bounded_admission = backend_state is not None and library is not None
                 packed_backend = (
                     build_packed_prefix_backend(backend_state, config.max_length)
                     if backend_state is not None
@@ -187,6 +223,7 @@ def stream_packed_parquet(
                     config,
                     library,
                     packed_backend,
+                    bounded_admission=bounded_admission,
                 )
             result = Dataset.from_file(str(output))
             report_rejected_rows(reader.metadata.num_rows, reader.metadata.num_rows, "raw-text tokenization")
