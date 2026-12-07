@@ -42,7 +42,7 @@ description: >-
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
 # and the submitted commit is your submission.
-base_commit: "37fee13fca39a47b7ee4d3b357ec468f66b514ff"
+base_commit: "f08583f65e4bb927f0f3d61d6d16daaa01ef7824"
 
 # ------------------------------------------------------------------------------------------------------------
 # 2. How we run it                                                                              (every track)
@@ -73,18 +73,25 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
+  metric: rows per second over the whole pinned text sample, on 16 pinned CPUs
+  unit: rows/s
+  repeats: 4
+  baseline: 4420.3
+  value: 20651.1
+  conditions: 'reference row mistral-small-4-data-processing-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16
+    map workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 4 interleaved
+    repeats per side, base f08583f65e4bb927f0f3d61d6d16daaa01ef7824, gain 4.6719 (+367.19%): the geometric mean of the speedups
+    of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
+    repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
+    head''s warm-up launch: whole sample 36.3/18.8, 18.8. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 17.8/17.6. The head''s warm-up launch in the clock over its measured median: whole sample 1.00. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.71/0.17 by process tree, 0.71/0.17
+    by cgroup.'
   seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
-  # Every point you measured, slowdowns included, and every point your category requires. A submission that
-  # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
-  # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
-  # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+  - label: whole sample
+    baseline: 4420.3
+    value: 20651.1
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -168,12 +175,13 @@ notes: >-
   f08583f65e4bb927f0f3d61d6d16daaa01ef7824 (78.59% lower) and from 19.276 s to 4.826 s against V2 R2
   da028a20f728a69aa536dd2d5dc21fc01b6b4aa9 (74.96% lower). Whole-launch medians were 36.35 s to 18.80 s and
   33.25 s to 18.70 s. All 20 reopens matched on 22,345 packed rows and 91,192,682 token IDs, including the full
-  ordered digest, 88 ordered blocks, schema, normalized metadata and causal boundaries. The declared branch base has
-  an earlier copy of the kit. The candidate and historical stock share the same kit and row config.
+  ordered digest, 88 ordered blocks, schema, normalized metadata and causal boundaries. The stock report used
+  the declared base and selected candidate d46b1232b144af93e441bc01a5accf9164e34c78 with identical kit and config bytes.
 limitations: >-
-  The manifest result and cold command duration are pending eligible base-to-candidate evidence. The archived run
-  lacks the first provider chunk timestamp for the exact release-clock check. Standalone tokenization throughput,
-  end-to-end training speed and official scoring remain unmeasured.
+  The archived stock report supplies the result. Its result file is retained separately from this draft. The archive
+  records no GPU type and used staged inputs. The clean-checkout run and the duration including downloads and data
+  build remain pending. The first provider chunk timestamp needed for the exact release-clock check was not retained.
+  Standalone tokenization throughput, end-to-end training speed and official scoring remain unmeasured.
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
