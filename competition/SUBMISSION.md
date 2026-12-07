@@ -1,45 +1,40 @@
-# Submission
+# Faster packed dataset preparation for Mistral Small 4
 
-<!-- One page at most. This file says in words what submission.yaml says in fields, so keep the two in step:
-update this file in the same commit as the manifest, and state no number here that the manifest does not hold. -->
+The `opt-mistral` draft uses the `data-processing` row `mistral-small-4-data-processing-cpu16` for `mistralai/Mistral-Small-4-119B-2603`. The planned public branch is `submit/opt-mistral-v3`, pending publication. The cutoff is December 14, 2026 at 08:59 CET. [Competition dates](https://github.com/whitecircle/halo/blob/e29d6fc1fda512c1cdfdeb8ee79fccf36c4992d9/README.md#dates)
 
-## Track
+## What changed
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+Halo reads Arrow text buffers directly and encodes the token prefix needed for packing. Documents outside the native encoder's exact coverage use the reference tokenizer in their original positions. Packing workers release working memory when a group finishes. Completed groups keep their output reservation until the writer publishes them in input order.
 
-## What changed and why
+## Historical CPU result
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+The same pinned FineWeb-Edu sample and tokenizer were used on one node with 16 pinned CPUs and GPUs hidden. Each comparison interleaved four timed pairs and used one warm-up per arm. The bake clock starts immediately before Halo runs preparation and ends after the published Arrow artifact first reopens. It includes native setup, encoding, packing and publication. Whole-launch time also includes process startup and output verification.
 
-## Result
+| Historical control | Median bake, control to V3 | Median whole launch, control to V3 |
+| --- | ---: | ---: |
+| Stock Halo | 22.623 s to 4.8425 s | 36.35 s to 18.80 s |
+| V2 R2 | 19.276 s to 4.826 s | 33.25 s to 18.70 s |
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+V3 was faster in every timed pair. All 20 reopens matched on 22,345 rows, 91,192,682 token IDs, the full digest and all 88 ordered blocks over `input_ids` and `seq_lengths`. Readback also matched schema and metadata after removing the creation timestamp, and verified causal sequence boundaries.
+
+The manifest declares competition ancestor `37fee13fca39a47b7ee4d3b357ec468f66b514ff`. The stock archive used descendant `f08583f65e4bb927f0f3d61d6d16daaa01ef7824`, whose newer kit matches the candidate's copy. The kit withholds a manifest result when its files differ from the declared base's copy. The historical archive also lacks the first provider chunk timestamp needed for its exact release-clock check. Standalone tokenization throughput and end-to-end training speed remain unmeasured. [Pinned benchmark rules](https://github.com/whitecircle/halo/blob/e29d6fc1fda512c1cdfdeb8ee79fccf36c4992d9/README.md#measuring-an-optimization)
 
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+env -u OMP_NUM_THREADS -u RAYON_NUM_THREADS HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HF_HUB_DISABLE_XET=1 CUDA_VISIBLE_DEVICES= TOKENIZERS_PARALLELISM=false python -B scripts/benchmarks/reference/compare.py measure mistral-small-4-data-processing-cpu16
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+Run inside the public Halo image. The clean-checkout run on each side and the duration from an empty scratch root and Hub cache are pending. [Source pins, scratch setup and readback](REPRODUCE.md)
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+The work uses Halo's reference row, the public FineWeb-Edu sample and the Mistral Small 4 tokenizer. Third-party work attribution remains pending participant confirmation.
 
-## Limits
+## Platforms used
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+Hugging Face Hub supplied the dataset and tokenizer files. Hugging Face Jobs hosted the two historical CPU comparisons. Team lead is @saeedamiri.
 
 ## Acknowledgment
 
-<!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
-
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+@saeedamiri read and accepted the rules on 2026-12-02.
