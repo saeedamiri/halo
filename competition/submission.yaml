@@ -167,7 +167,8 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
+artifacts:          # paths with logs, traces or profiles
+  - "competition/comparison.json"
 agents: []
 notes: >-
   Historical engineering comparison on one node with 16 pinned CPUs and GPUs hidden. Across four alternating timed

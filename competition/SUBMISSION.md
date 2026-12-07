@@ -17,7 +17,7 @@ The same pinned FineWeb-Edu sample and tokenizer were used on one node with 16 p
 
 V3 was faster in every timed pair. All 20 reopens matched on 22,345 rows, 91,192,682 token IDs, the full digest and all 88 ordered blocks over `input_ids` and `seq_lengths`. Readback also matched schema and metadata after removing the creation timestamp, and verified causal sequence boundaries.
 
-The manifest uses the archived stock control `f08583f65e4bb927f0f3d61d6d16daaa01ef7824` and its full-row kit report against V3. The kit measured 4,420.3 to 20,651.1 input rows per second over the bake. The archived runs used a staged dataset and tokenizer cache. The first provider chunk timestamp was not retained, so the exact release-clock check remains open. Standalone tokenization throughput and end-to-end training speed remain unmeasured.
+The manifest uses the archived stock control `f08583f65e4bb927f0f3d61d6d16daaa01ef7824` and its full-row kit report against V3. The kit measured 4,420.3 to 20,651.1 input rows per second over the bake. The archived runs used a staged dataset and tokenizer cache. The first provider chunk timestamp was not retained, so the exact release-clock check remains open. Standalone tokenization throughput and end-to-end training speed remain unmeasured. [Archived comparison summary](comparison.json)
 
 ## How to reproduce
 
