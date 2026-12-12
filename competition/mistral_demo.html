@@ -199,9 +199,17 @@ dialog button{min-height:44px}
 .estimate::-webkit-slider-thumb{transform:scale(1.45)}
 .frozen{position:absolute; left:var(--guess); top:-.4em; bottom:-.4em; border-left:3px dashed var(--rust)}
 .betline{display:flex; align-items:center; justify-content:space-between; gap:.5em; font-weight:bold}
-.betline output{color:var(--rust); font-size:clamp(22px,6.35cqw,54px); line-height:1.15; letter-spacing:-.04em}
-.pairs{display:grid; grid-template-columns:repeat(5,1fr); gap:.45em}
+.betline output{color:var(--rust); font-size:clamp(22px,6.35cqw,54px); line-height:1.15; letter-spacing:-.04em; white-space:nowrap}
+.pairs{display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:.45em}
 .pairs .choice{padding:.52em .19em}
+.clockChoice{display:flex; gap:.45em}
+.clockChoice .choice{flex:1; padding:.46em .2em}
+.bars.paired{gap:.42em; padding-block:.8em}
+.cold .barfill{display:flex; overflow:hidden}
+.cold .outside,.legend::before{background:repeating-linear-gradient(120deg,var(--gold) 0 7px,var(--butter) 7px 11px); border-right:2px solid}
+.legend{display:flex; align-items:center; gap:.5em; text-align:left; font-weight:700}
+.legend::before{content:""; width:1.6em; height:1em; flex-shrink:0; border:2px solid; border-radius:4px}
+.answers .choice{font-size:clamp(22px,5.5cqw,34px); padding:.55em .28em}
 .grid88{display:grid; grid-template-columns:repeat(11,1fr); gap:.22em; padding:1em 0 .76em}
 .grid88 span{display:flex; align-items:center; justify-content:center; border-radius:4px; background:var(--mint); height:clamp(14px,3.8cqw,34px); color:var(--green)}
 .grid88 span::after{content:""; width:21%; height:46%; transform:rotate(45deg) translate(-15%,-12%); border:solid currentColor; border-width:0 2px 2px 0}
@@ -366,6 +374,9 @@ dialog button{min-height:44px}
   .stage{gap:13px}
   .phase{padding-block:.55em}
   .ticket{padding-block:.78em}
+  #scene:is([data-scene="9"],[data-scene="18"]){gap:12px; padding-block:12px}
+  #scene:is([data-scene="9"],[data-scene="18"]) .stage{gap:10px}
+  .bars.paired{padding-block:.6em; gap:.3em}
 }
 @media(max-width:800px) and (max-height:800px){
   .foot{position:relative}
@@ -537,17 +548,19 @@ const ticket = (heading,body) => `<div class="ticket"><div class="readout"><b>Ki
 function pieces(words,numeric=false){
   return words.map(([word,id])=>`<span class="${word==="End"?"end":""}">${numeric?id:word}</span>`).join("");
 }
-const archiveTitle="Halo competition · Archived CPU test";
+const archiveTitle="Mistral Small 4 · 16 CPUs";
 const localTitle="Separate Windows experiment";
 const sampleName="FineWeb-Edu";
 const output={docs:100000, rows:22345, ids:91192682, blocks:88, sha:"89efddbd0d516ae1ad15d18e00bcb2a882e80af2f522a72263dbad0a57e27fc6"};
 const fmt = n=>n.toLocaleString("en-US");
 const archive={
-  base:"Stock", version:"V3", start:"f08583f6", end:"d46b1232", precision:1, scale:24,
-  pairs:[[22.624,4.817],[22.873,4.808],[22.263,4.868],[22.622,4.873]]
+  base:"Stock", version:"New version", start:"f08583f6", end:"499804ec", scale:48,
+  pairs:[[28.769,2.288],[28.483,2.269],[29.077,2.277]],
+  launches:[[44.8,18.6],[44.6,18.4],[45.2,18.6]]
 };
+const cold={elapsed:[71.676286978,45.522061427], launch:[44.8,18.3]};
 const local={
-  base:"V3", version:"New setup", start:"b2df254f", end:"67b67afd", precision:2, scale:14,
+  base:"V3", version:"New setup", start:"b2df254f", end:"67b67afd", scale:14,
   pairs:[[10.2395551,4.9667312],[12.0655127,5.3963938],[11.6270381,6.1254266],[12.0966649,5.7981345]],
   setup:[[6.1225722,1.738717],[7.2878428,1.6846055],[6.6673414,1.6246501],[6.4898098,1.6270832]],
   packing:[[4.1169829,3.2280142],[4.7776699,3.7117883],[4.9596967,4.5007765],[5.6068551,4.1710513]],
@@ -577,7 +590,8 @@ function route(stop,caption){
       return `<div class="phase ${state} ${stop===i?"last":""}">${pict(["setup","pack","save","open"][i])}${name}${label?`<span class="mark">${label}</span>`:""}</div>`;
     }).join("")}</div></div>`;
 }
-const oldScope=`The competition kit ran on one machine with 16 dedicated CPU slots and no visible GPUs. Stock means the original Halo software. Both versions used the same staged tokenizer files and ${fmt(output.docs)} ${sampleName} documents in the same order.`;
+const cpuScope=`Halo's test kit ran on Linux with 16 workers pinned to 16 CPU cores. Stock means the original Halo software. Both versions used the same Mistral Small 4 tokenizer and the same ${fmt(output.docs)} ${sampleName} documents in order.`;
+const sourceScope=`These historical timings compare stock ${archive.start} with neutral revision ${archive.end}. It contains the new setup as well as the faster reader and packer. A judged result for another revision is still pending. Training time remains unmeasured.`;
 const localScope="This Windows test called functions taken from the code. Its clock starts when the tokenizer loads and ends after the rows are packed in memory and the reader and workers close. It excludes imports, warming files, saving, reopening and checking the output.";
 scenes.push({
   name:"A note from the kitchen",
@@ -608,21 +622,21 @@ scenes.push({
   view:({stop})=>route(stop,"What counts as ready?")+row(["Packed","Saved","Reopened"].map((v,i)=>choice("stop",i+1,v,stop)).join(""),true)
     +feedback(["The Halo competition supplies the test and its stopwatch.","Packed rows are still in memory. Can another program use them yet?","The file is on disk. Can the reader open it?","The kit stops after the first reopen. Training comes later."][stop||0],stop && stop!==3),
   advance:s=>s.stop!==3&&["Check rule",{stop:3}],
-  details:({stop})=>[oldScope,stop===3?"The measured interval includes setup, reading, encoding, packing, saving the Arrow dataset and reopening it. Process startup and output verification fall outside. This test measures data preparation only.":"A fair race needs the same finish line for each version. CPUs are the general purpose processors in a computer. The kit tests whether preparation produces a dataset the next step can use."]
+  details:({stop})=>[cpuScope,stop===3?"Preparation includes tokenizer setup, reading, encoding, packing, saving the Arrow dataset and reopening it. The inputs are already on hand. Process startup and output verification fall outside this interval.":"A fair race needs the same finish line for each version. CPUs are the general purpose processors in a computer. The kit tests whether preparation produces a dataset the next step can use.",sourceScope]
 },{
   name:"The long document",
   intro:()=>intro(archiveTitle,"What about the extra text?","A row holds up to <b>4,096 IDs</b>. The original packer already drops the rest of a long document. Could we avoid making those extra IDs?"),
   view:({short=0})=>{
     const strip=Array.from({length:12},(_,i)=>`<span class="${i<8?"":short?"faded":"error"}">${i<8||!short?i+1:"–"}</span>`).join("");
-    return switches("short",short,["Original Halo","Version 3"])+
+    return switches("short",short,["Original Halo","New version"])+
       `<div class="sheet stack"><div class="readout"><b>Small example</b><span>8 spaces</span></div>
       <div class="strip">Full text checked</div>
       <div class="tiles caps" style="text-align:center; margin:1em 0">${strip}</div>
       <div class="caplabel"><span>First 8 positions kept</span><span>${short?"Skipped":"Dropped"}</span></div></div>`+
-      feedback(short?"V3 reads the stored text directly and finishes the last piece it needs. It still checks the whole document.":"Here the original path makes 12 IDs. Only the first eight reach the box.");
+      feedback(short?"The reader finishes the last piece it needs. It still checks the whole document.":"Here the original path makes 12 IDs. Only the first eight reach the box.");
   },
-  advance:s=>!s.short && ["Try V3",{short:1}],
-  details:()=>["Version 3, or V3, reads text straight from the Arrow buffers that already hold it. That saves a trip through a separate list of strings. Its fast encoder processes complete text pieces until it has enough IDs.","Cutting raw text at a character count could change the last token. V3 still validates the full document. If a piece straddles the limit, it finishes that piece and keeps just the IDs that fit. The diagram numbers positions, not token values."]
+  advance:s=>!s.short && ["Try it",{short:1}],
+  details:()=>["The new version reads text straight from the Arrow buffers that already hold it. That saves a trip through a separate list of strings. Its fast encoder processes complete text pieces until it has enough IDs.","Cutting raw text at a character count could change the last token. The reader still validates the full document. If a piece straddles the limit, it finishes that piece and keeps just the IDs that fit. The diagram numbers show positions."]
 },{
   name:"Two routes",
   intro:()=>intro(archiveTitle,"Can every note take the fast route?","Some text needs special handling. Change the middle note and see which reader takes it."),
@@ -647,44 +661,53 @@ scenes.push({
       feedback(["The writer must save A, then B, then C.","B would land in A's spot. The output order would change.","B can release temporary memory. Its packed rows wait safely for A.","The writer saves the groups in order, even when they finish out of order."][release],release===1);
   },
   advance:s=>s.release!==3 && (s.release===2?["Finish groups",{release:3}]:["Check",{release:2}]),
-  details:()=>["V3 tracks working memory and finished output separately. A worker can give up its temporary memory as soon as its group finishes. The writer reserves room for the packed result until it writes that group in order.","The queue has a limit. A slow early group cannot cause an unlimited pile of results. An oversized group sends the work through the ordinary preparation path."]
+  details:()=>["The new version tracks working memory and finished output separately. A worker can give up its temporary memory as soon as its group finishes. The writer reserves room for the packed result until it writes that group in order.","The queue has a limit. A slow early group cannot cause an unlimited pile of results. An oversized group sends the work through the ordinary preparation path."]
 });
 function scale(max){
   return `<div class="scale" aria-hidden="true">${[0,max/2,max].map((t,i)=>`<span style="--tick:${i*50}%">${t} s</span>`).join("")}</div>`;
 }
-function bar(label,value,max,style="",digits=2,guess=null){
+function bar(label,value,max,style="",digits=2,guess=null,launch=null){
+  const outside=launch===null?"":`<span class="outside" style="width:${100*(value-launch)/value}%"></span>`;
   return `<div><div class="barname"><span>${label}</span><b>${value.toFixed(digits)} s</b></div>
     <div class="bartrack" aria-hidden="true">
-      <div class="barfill ${style}" style="width:${value/max*100}%; --time:${(.22+.58*value/max).toFixed(3)}s"></div>
+      <div class="barfill ${style}" style="width:${value/max*100}%; --time:${(.22+.58*value/max).toFixed(3)}s">${outside}</div>
       ${guess==null?"":`<div class="frozen" style="--guess:${guess/max*100}%"></div>`}
     </div></div>`;
 }
-function pairSelector(pair){
-  return `<div class="pairs">${["Median","1","2","3","4"].map((x,i)=>choice("pair",i,x,pair)).join("")}</div>`;
-}
-const estimateLabel = (t)=>`${t.toFixed(1)} s`;
-function predictions(data,isLocal,s){
+const estimateLabel = t=>`${t.toFixed(1)} s`;
+const reduction = ([a,b])=>Math.round(100*(1-b/a));
+const preparation=medians(archive.pairs);
+const launchTimes=medians(archive.launches);
+const speed=Math.round(preparation[0]/preparation[1]);
+function predictions(data,s){
+  const isLocal=data===local;
   const median=medians(data.pairs);
-  const {pair=0,guess=Math.floor(median[0]/2),reveal=0}=s;
-  const [a,b]=pair?data.pairs[pair-1]:median;
-  const digits=pair?isLocal?2:3:data.precision;
+  const {pair=0,guess=Math.floor(median[0]/2),reveal=0,clock=0}=s;
   if(!reveal) return `<div class="sheet stack">
-      ${bar(data.base,median[0],data.scale,"",data.precision)}
-      <div><label class="betline" for="estimate">Your guess for ${isLocal?"the new setup":"V3"}<output id="seconds" for="estimate">${estimateLabel(guess)}</output></label>
+      ${bar(data.base,median[0],data.scale,"",1)}
+      <div><label class="betline" for="estimate">Your guess for the new ${isLocal?"setup":"version"}<output id="seconds" for="estimate">${estimateLabel(guess)}</output></label>
         <input id="estimate" class="estimate" type="range" min="0" max="${data.scale}" step=".1" value="${guess}" aria-valuetext="${guess} seconds">${scale(data.scale)}</div></div>`
     +row(choice("reveal",1,"Reveal the times",undefined,"fill"))
     +feedback(isLocal?"This clock stops after packing in memory.":"The clock includes saving and reopening. Lower is faster.");
-  const caption=pair?`Pair ${pair} · ${pair%2?data.base:data.version} ran first`:"Median of four runs each";
-  const subject=isLocal?"The new setup":"V3";
-  const subtitle=pair?`${subject} finished ${(a-b).toFixed(2)} seconds sooner in this pair.`:
-    `${subject} was faster in all four pairs. ${isLocal?"This is a local result only.":"Open a pair to compare the runs."}`;
-  return pairSelector(pair)+`<div class="sheet bars">
+  const times=clock?data.launches:data.pairs;
+  const [a,b]=pair?times[pair-1]:medians(times);
+  const max=data.scale;
+  const pairDigits=isLocal?2:clock?1:3;
+  const digits=pair?pairDigits:clock?0:1;
+  const caption=pair?`Pair ${pair} · ${pair%2?data.base:data.version} ran first`:`Median of ${times.length} runs each`;
+  const summary=pair?`The new version finished ${(a-b).toFixed(1)} seconds sooner in this pair.`:
+    isLocal?"The new setup finished sooner in all four pairs on this PC.":
+    clock?`Still about ${Math.round(a-b)} seconds saved. Both versions take time to start up and check the output.`:
+    "The new version won all three pairs. What if we include startup and checks?";
+  const clocks=isLocal?"":`<div class="clockChoice">${choice("clock",0,"Preparation",clock)}${choice("clock",1,"Whole launch",clock)}</div>`;
+  return clocks+`<div class="pairs">${["Median",...times.map((_,i)=>i+1)].map((x,i)=>choice("pair",i,x,pair)).join("")}</div>
+    <div class="sheet bars${isLocal?"":" paired"}">
     <div class="readout"><b>${caption}</b></div>
-    ${bar(data.base,a,data.scale,"run",digits)}
-    ${bar(data.version,b,data.scale,"fast run",digits,pair?null:guess)}
-    ${scale(data.scale)}
-    <div class="readout">${pair?"<span>Seconds</span>":`<b class="rust">┊ Guess ${estimateLabel(guess)}</b>`}${choice("reveal",0,"Try again")}</div>
-    </div>`+feedback(subtitle);
+    ${bar(data.base,a,max,"run",digits)}
+    ${bar(data.version,b,max,"fast run",digits,pair||clock?null:guess)}
+    ${scale(max)}
+    <div class="readout">${pair||clock?"<span>Seconds</span>":`<b class="rust">┊ Guess ${estimateLabel(guess)}</b>`}${choice("reveal",0,"Try again")}</div>
+    </div>`+feedback(summary);
 }
 scene.addEventListener("input",e=>{
   if(e.target.id!=="estimate") return;
@@ -696,19 +719,29 @@ scene.addEventListener("input",e=>{
 });
 function predictionScene(data){
   const isLocal=data===local;
+  const title=isLocal?localTitle:archiveTitle;
   return {
     name:isLocal?"The local prediction":"The first prediction",
-    intro:({reveal})=>intro(isLocal?localTitle:archiveTitle,
-      reveal?isLocal?"The times on this PC":"The archived times":isLocal?"Will the change show up?":"How fast is V3?",
-      reveal?`${isLocal?"V3 and the new setup":"The original Halo code and V3"} took turns going first. Each ran four times after warm-up. <b>Less time wins.</b>`:
-        `${isLocal?"V3":"The original Halo code"} had a median time of <b>${medians(data.pairs)[0].toFixed(data.precision)} seconds</b> across four runs. Predict the time for ${isLocal?"the new setup, including packing":"V3 on the same machine"}.`),
-    view:s=>predictions(data,isLocal,s),
-    advance:s=>!s.reveal&&["Reveal",{reveal:1}],
+    intro:({reveal,clock,pair})=>{
+      if(!reveal)return isLocal?
+        intro(title,"How long on this PC?","V3 took about <b>12 seconds</b> from setup through packing. Predict the time with the new setup."):
+        intro(title,"Can you beat the clock?","The original Halo code, or stock, took about <b>29 seconds</b>. The new version also gets its tools ready faster. How long did it take?");
+      if(pair)return intro(title,`Pair ${pair}`,`The two versions took turns going first. This clock covers ${isLocal?"setup through packing":clock?"the full launch, including startup and checks":"preparation through reopening"}. <b>Shorter is faster.</b>`);
+      if(isLocal)return intro(title,`About <em>${reduction(medians(local.pairs))}%</em> less time.`,"Here we compare the new setup with <b>V3</b> on Windows. The clock stops with the rows in memory.");
+      if(clock)return intro(title,`About <em>${reduction(launchTimes)}%</em> less time.`,"Time the program from launch to exit. Both versions already have their files.");
+      return intro(title,`About <em>${speed}×</em> faster.`,"We timed preparation through reopening on Linux, three runs each after warm-up. <b>Median</b> means the middle time.");
+    },
+    view:s=>predictions(data,s),
+    advance:s=>!s.reveal?["Reveal",{reveal:1}]:!isLocal&&!s.clock&&["Whole launch",{clock:1,pair:0}],
     details:({reveal})=>[
-      isLocal?localScope:oldScope,
-      "There was one warm-up per version. For each version, sort the four timed runs and average the two middle times. That gives the median. The bars use elapsed seconds from zero. The dashed mark records your guess.",
-      ...(reveal?[`${data.base} used revision ${data.start}. ${data.version} used ${data.end}. The times below are rounded to milliseconds.`,...timedOrder(data),
-        isLocal?"Each trial used a fresh process. Scheduling and other activity on this PC could vary. Both versions ran extracted functions with Windows compiler adaptations. The full pipeline did not run here.":"The archive used staged inputs. It does not measure a fresh download. The original timestamp for the first archive chunk is missing, so the exact release time check remains open. This is a historical measurement from the competition kit. No competition score follows from these times."]:[])
+      isLocal?localScope:cpuScope,
+      isLocal?"After one warm-up per version, sort each set of four times and average the two middle ones to get the median.":"The kit staged the inputs once. After a discarded warm-up per version, each fresh launch prepared the full sample from scratch. Sort the three timed runs for each version to find its middle time.",
+      ...(reveal?[isLocal?`${data.base} used revision ${data.start}. ${data.version} used ${data.end}. Each trial used a fresh process with extracted functions adapted for Windows.`:sourceScope,
+        ...timedOrder(data).map((text,i)=>isLocal?text:`${text} Whole launches took ${data.launches[i][0]} s and ${data.launches[i][1]} s respectively.`),
+        ...(isLocal?["The medians were 11.85 s and 5.60 s. The percentage compares the unrounded medians. This experiment used an earlier baseline and a shorter clock than the Linux comparison."]:
+          ["The kit reported 3,476.0 and 43,917.4 input rows per second, a ratio of 12.635×. Preparation medians were 28.769 s and 2.277 s. Launch medians were 44.8 s and 18.6 s. The input, ordered output and timing checks all passed.",
+           "The job completed. Its scheduling wait was 109 seconds, above a separate 60-second limit for releasing the run. The timings here describe the recorded comparison only."])
+      ]:[])
     ]
   };
 }
@@ -732,16 +765,16 @@ scenes.push(predictionScene(archive),{
       +feedback(audit?"The count still looks right. The first message lost its end marker.":"Could an error slip through if we only counted IDs?",audit===1);
   },
   advance:({audit=0})=>audit<2&&[audit?"See checks":"Move cut",{audit:audit+1}],
-  details:({audit})=>audit===2?[digestDetails,"All 20 reopens in the archive matched. That includes two comparisons with four timed pairs and two warm-ups apiece. The times in this story are from the comparison with the original Halo software. The other comparison used an intermediate version.","Independent checks also covered the file structure, metadata apart from creation time, and boundaries between sequences. The output checks took place after the preparation clock stopped."]:
+  details:({audit})=>audit===2?[digestDetails,"All eight launches produced matching rows after reopening. That includes the two warm-ups and three timed pairs. The output checks took place after the preparation clock stopped.",sourceScope]:
     ["This is the kitchen example. The original lengths are six and two. You can change them to five and three without disturbing a single ID. The archive test needs to catch changes like that as well as differences in the numbers themselves."]
 },{
   name:"A different test",
-  intro:()=>intro(localTitle,"A different machine, a shorter race.","Now V3 is the starting point. On a Windows PC we ran just part of the code. <b>Where does this clock stop?</b>"),
-  view:({shown=0})=>route(3,"Archived competition kit")+
+  intro:()=>intro(localTitle,"How much did setup matter?","On a Windows PC we started with <b>V3</b>, an earlier version that already packed quickly. We tested the new setup against it. Where did we stop the clock?"),
+  view:({shown=0})=>route(3,"Linux · Stock vs new version")+
     (shown?route(1,"Local experiment"):row(choice("shown",1,"Show the local clock",undefined,"fill")))+
     feedback(shown?"The local clock stops with packed rows in memory. Compare times only within each test.":"We still start by loading the tokenizer."),
   advance:s=>!s.shown&&["Compare",{shown:1}],
-  details:({shown})=>shown?[localScope,"Both versions used the same saved sample, ten packing workers and the same genuine tokenizer release. All 11 release files were checked and warmed before timing. The optional alternative tokenizer frontend was absent.","The full output path does not run on this Windows setup. The experiment directly exercised the extracted functions. Its times cannot be combined with the archived result or treated as a competition score."]:
+  details:({shown})=>shown?[localScope,"Both versions used the same saved sample, ten packing workers and the same genuine tokenizer release. All 11 release files were checked and warmed before timing. The optional alternative tokenizer frontend was absent.","The Windows test compares V3 with a newer version that also changed how the reader handles long documents. The Linux result already includes those changes. Multiplying the two gains would count some work twice."]:
     ["The first stopwatch used the competition kit. The second is a separate engineering test that asks where V3 spends time. V3 serves as the baseline on this PC."]
 },{
   name:"Before the first document",
@@ -812,7 +845,7 @@ scenes.push({
   name:"Overlapping work",
   intro:()=>intro(localTitle,"Can both jobs start together?","The packer fills rows. The fast reader turns text into IDs. They each need some setup. Watch when their bars start."),
   view:({overlap=0})=>switches("overlap",overlap,["V3","New setup"])+setupTrace(overlap)
-    +feedback(overlap?`Work overlaps. Across all four runs, median setup fell from ${medians(local.setup)[0].toFixed(2)} to ${medians(local.setup)[1].toFixed(2)} seconds.`:"In this V3 run, work on the fast reader waited for the other tools."),
+    +feedback(overlap?`Work overlaps. Across all four runs, median setup fell from ${medians(local.setup)[0].toFixed(1)} to ${medians(local.setup)[1].toFixed(1)} seconds.`:"In this V3 run, work on the fast reader waited for the other tools."),
   advance:s=>!s.overlap&&["Overlap",{overlap:1}],
   details:({overlap})=>["This timeline uses the first timed pair on the Windows PC. Each bar starts at the measured time since setup began. Dotted lines mark the end. Very short steps appear as a tick. The bars show selected operations, so small gaps are normal.",
     overlap?`The packer and fast reader can now compile at the same time. Setup also builds character tables more efficiently, keeps the original join priorities and shares the verified tokenizer bytes. The setup median across all four runs changed from ${medians(local.setup)[0].toFixed(2)} to ${medians(local.setup)[1].toFixed(2)} seconds.`:"The old path prepared the packer first. V3 then rebuilt the reference tokenizer before starting the fast reader.",
@@ -837,15 +870,45 @@ scenes.push({
   details:({verify})=>[digestDetails,"All eight timed trials and both warm-ups matched. The test also checked the document order, 100 groups, positive sequence lengths and row boundaries. These checks cover packed rows in memory only.",
     ...(verify===2?["The previous fast reader sent a document to the reference reader if the entire document exceeded a byte limit. The new version checks the pieces it needs and can cover more long documents. Special markers and unsupported pieces still have a reference route."]:[])]
 },{
-  name:"What the test shows",
-  intro:()=>intro(localTitle,"What can we tell a friend?","Choose a claim that the measurements support."),
-  view:({claim=0})=>{
-    const claims=["The whole training run got faster.","On this PC, setup through packing got faster.","We can multiply the gains from both tests."];
-    return `<div class="stack">${claims.map((x,i)=>choice("claim",i+1,x,claim)).join("")}</div>`+
-      feedback(["Check the start, the finish and the machine.","The clock stopped before training began. We didn't measure that.","Right. We measured the same work on one PC with matching rows.","The machines and finish lines changed. Those gains don't combine."][claim],claim!==0&&claim!==2);
+  name:"Starting from scratch",
+  intro:({picked,quiz})=>{
+    if(quiz)return intro("Three clocks","What can we tell a friend?","Choose a claim the measurements support.");
+    if(!picked)return intro(archiveTitle,"What if we start from scratch?",`Back on Linux, preparation was about <b>${speed}× faster</b>. This time both versions have to download the files too.`);
+    return intro(archiveTitle,`About <em>${reduction(cold.elapsed)}%</em> less time.`,`Both runs spent about 27 seconds outside the launch, including downloads. The <b>${Math.round(cold.elapsed[0]-cold.elapsed[1])} seconds saved</b> now cover a smaller share of the wait.`);
   },
-  advance:s=>s.claim!==2&&["Check claim",{claim:2}],
-  details:()=>["The archived competition kit compared stock Halo with V3, through saving and reopening. The Windows test compared V3 with a new setup on a shorter section of the work. Neither timed training.","The new setup would need its own full comparison under the competition conditions to establish that result. No official result for it is claimed."]
+  view:({picked=0,quiz=0,claim=0})=>{
+    if(quiz){
+      const claims=["Training took 36% less time.","Preparation was about 13× faster on Linux.","Multiply the Windows and Linux gains."];
+      return `<div class="stack">${claims.map((x,i)=>choice("claim",i+1,x,claim)).join("")}</div>`+
+        feedback(["Check the start, the finish and the machine.","The 36% covers the cold command. Training comes later.","Yes. That clock ran from tokenizer setup through reopening.","The Linux test already includes the new setup. Windows started from V3."][claim],claim!==0&&claim!==2);
+    }
+    const max=80;
+    if(!picked)return `<div class="sheet bars">
+      <b>One cold start each · Empty folders</b>
+      ${bar(archive.base,cold.elapsed[0],max,"",0)}
+      ${scale(max)}
+      <div class="punch">With files ready, launches took about 45 s and 19 s.</div>
+      </div><div class="answers">${row([6,19,46].map(t=>choice("picked",t,`${t} s`)).join(""),true)}</div>`
+      +feedback("How long did the new version take?");
+    const reply=picked<0?"Each cold time comes from one run with empty caches.":picked===6?`Only preparation got ${speed}× faster. Fetching the files still takes time.`:
+      picked===19?"19 seconds was the typical launch with files already on hand.":
+      "You called it. Both versions still had to fetch the files.";
+    return `<div class="sheet bars cold">
+      <div class="legend">Time outside the launch</div>
+      ${bar(archive.base,cold.elapsed[0],max,"run",0,null,cold.launch[0])}
+      ${bar(archive.version,cold.elapsed[1],max,"fast run",0,picked<0?null:picked,cold.launch[1])}
+      ${scale(max)}
+      <div class="readout">${picked<0?"<b>One run each</b>":`<b class="rust">┊ Guess ${picked} s</b>`}${choice("picked",0,"Try again")}</div>
+      </div>`+feedback(reply)+row(choice("quiz",1,"Test a claim",undefined,"fill"));
+  },
+  advance:s=>!s.picked?["Reveal",{picked:-1}]:!s.quiz?["Test a claim",{quiz:1}]:s.claim!==2&&["Check claim",{claim:2}],
+  details:({picked})=>[cpuScope,sourceScope,
+    "The paired test staged the inputs first, discarded one warm-up per version and measured three fresh launches each. For this cold comparison we ran a separate command once per version, each with a clean checkout and empty caches. Both fetched and built the same sample.",
+    ...(picked?[
+      `Cold commands took ${cold.elapsed[0].toFixed(3)} s and ${cold.elapsed[1].toFixed(3)} s. The launches inside them took ${cold.launch[0]} s and ${cold.launch[1]} s. The stripes group the remaining time, including downloads and sample construction. The two commands produced matching ordered output fingerprints.`,
+      `The percentage saved is the time difference divided by the original time. Using unrounded times, preparation saved about ${reduction(preparation)}%, the paired launches about ${reduction(launchTimes)}% and these two cold commands about ${reduction(cold.elapsed)}%. Download times can vary. Each cold time is a single observation.`
+    ]:[])
+  ]
 },{
   name:"Back at the bakery",
   intro:()=>intro("One more order","What would you speed up?","Imagine a label printer. It takes eight minutes to get ready, then one minute per box. You can halve just one of those times."),
@@ -867,7 +930,7 @@ scenes.push({
   name:"A habit to keep",
   intro:()=>intro("The morning batch","Time the work before page one.","A job can spend more time getting ready than doing the work you see. Measure both, then check every part of the output that matters."),
   view:()=>kitchenBox()+`<div class="last">${icon("sun")}Same orders. Same contents.</div><div class="big">What happens once in your work?</div>${writeup}`,
-  details:()=>["Choose a real job. Start the clock before setup. Mark where the first item begins and where the result becomes usable. Change one thing, repeat the comparison in both orders and check the output.","Here the archived test covered a complete preparation through reopen. The new setup has a separate local result through packing only. Neither result measures the speed of training."]
+  details:()=>["Choose a real job. Start the clock before setup. Mark where the first item begins and where the result becomes usable. Change one thing, repeat the comparison in both orders and check the output.",sourceScope,"The paired Linux comparison timed preparation and the whole launch with files on hand. Two separate commands included getting those files. The Windows experiment used V3 as its baseline and stopped after packing in memory."]
 });
 // Chapters
 const pad = n=>String(n).padStart(2,"0");
@@ -918,7 +981,7 @@ scene.addEventListener("click",event=>{
   if(!button) return;
   active()[button.dataset.key]=Number(button.dataset.val);
   if(button.dataset.key==="vote") active().shown=1;
-  if(button.dataset.key==="reveal") active().pair=0;
+  if(button.dataset.key==="reveal") Object.assign(active(),{pair:0,clock:0});
   redraw();
 });
 byId("next").onclick=advance;
