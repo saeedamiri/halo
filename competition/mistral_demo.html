@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The morning batch · A packing puzzle</title>
+<style>
+:root{
+  --paper:#fffaed; --ink:#292331; --rust:#ad381e; --gold:#ffbf4a; --butter:#ffebae;
+  --rose:#ffac91; --mint:#acddc8; --green:#10594d; --sky:#bcd9ff; --lilac:#d3c3f5;
+  --line:#cfc4b0; --muted:#665d5a; --white:#fffef9;
+  --small:clamp(16px,1.48vw,22px); --body:clamp(20px,1.85vw,30px);
+  --edge:clamp(18px,4vw,82px); --gap:clamp(12px,2.1vh,28px);
+  color:var(--ink); background:var(--paper); font:500 var(--small)/1.35 Arial,sans-serif;
+  font-variant-numeric:tabular-nums; -webkit-text-size-adjust:100%;
+}
+*{box-sizing:border-box}
+body,h1,h2,p,figure,ol{margin:0}
+body{min-width:280px}
+button,input,a{font:inherit; color:inherit; touch-action:manipulation}
+button,a{-webkit-tap-highlight-color:transparent}
+button{border:none; background:none; cursor:pointer; font-weight:700; padding:0}
+button:disabled{opacity:.42; cursor:default}
+button,a,input{outline-offset:4px}
+:focus-visible{outline:4px solid #264dc3}
+h1:focus{outline:none}
+h1,h2,strong,.brand{letter-spacing:-.043em}
+h1{font-size:clamp(44px,min(5.35vw,9.3vh),96px); font-weight:800; line-height:1.02; text-wrap:balance}
+h1 em{font-style:normal; color:var(--rust)}
+h2,.big{font-size:clamp(26px,2.55vw,44px); font-weight:750; line-height:1.14; letter-spacing:-.032em}
+p{line-height:1.42; text-wrap:pretty}
+b,strong{font-weight:750}
+svg{display:block; width:100%; overflow:visible}
+.symbols{position:absolute; width:0; height:0; overflow:hidden}
+.page{margin:auto; max-width:1770px; min-height:100vh; min-height:100svh; padding-inline:var(--edge); display:flex; flex-direction:column}
+.flex,.mast,.foot,.choice,.plain,.primary,.brand,.pick,.readout,.barname{display:flex; align-items:center; gap:.65em}
+.mast,.foot,.readout,.barname{justify-content:space-between}
+.mast{padding:clamp(10px,2.3vh,28px) 0; border-bottom:2px solid var(--ink)}
+.brand{font-size:clamp(21px,2.15vw,36px); font-weight:800; gap:.38em}
+.brand svg{width:1.8em}
+.plain,.primary,.choice{min-height:46px; gap:.5em; border-radius:12px; padding:.6em 1em; justify-content:center}
+.plain{padding-inline:.65em}
+.plain svg,.primary svg{flex-shrink:0; width:1.28em}
+.plain[aria-haspopup]{border:1.5px solid var(--ink)}
+.primary,.choice{border:2px solid var(--ink); background:var(--white); box-shadow:0 3px var(--ink); transition:transform .14s,box-shadow .14s}
+.primary{background:var(--ink); color:var(--paper); padding-inline:1.35em; box-shadow:none}
+.choice[aria-pressed=true]{background:var(--gold); box-shadow:0 1px var(--ink); transform:translateY(2px)}
+.choice.fill{background:var(--gold)}
+@media(hover:hover){
+  .choice:hover{transform:translateY(-2px); background:var(--butter); box-shadow:0 5px var(--ink)}
+  .plain:enabled:hover,.jump:hover{background:#f1e8d6}
+  .primary:hover{background:var(--rust)}
+}
+.primary:active,.choice:active{transform:translateY(2px); box-shadow:none}
+.foot{padding:clamp(12px,2.2vh,28px) 0; border-top:2px solid var(--ink); gap:1.2em; background:var(--paper)}
+.track{display:flex; gap:4px; flex:1; height:.5em; margin-right:auto}
+.track i{flex:1; border-radius:2px; background:#e4d9c5}
+.track .past{background:var(--ink)}
+.track .now{background:var(--rust); transform:scaleY(1.75)}
+.foot .count{white-space:nowrap; font-weight:700}
+.keys{display:flex; align-items:center; gap:.28em; color:var(--muted)}
+kbd{font:inherit; font-weight:700; border:1px solid; padding:.02em .28em; border-radius:5px}
+#scene{display:grid; grid-template-columns:39fr 59fr; gap:4.5%; align-items:center; flex:1; padding-block:clamp(20px,4.1vh,58px); touch-action:pan-y pinch-zoom}
+.intro,.stage,.stack{display:flex; flex-direction:column; gap:var(--gap); min-width:0}
+.intro{gap:clamp(17px,3.2vh,40px); align-items:flex-start}
+.intro p{font-size:var(--body); max-width:34ch; color:#473f43; line-height:1.42}
+.intro p b{color:var(--ink)}
+.label{font-size:var(--small); font-weight:700; color:var(--rust); display:flex; align-items:center; gap:.6em}
+.label::before{content:""; width:1.7em; border-bottom:3px solid}
+.stage{align-items:stretch; justify-content:center; text-align:center; container-type:inline-size}
+.stage>.feedback{min-height:2.7em; text-align:center; font-size:clamp(18px,1.67vw,28px); line-height:1.3; color:var(--green); font-weight:700; text-wrap:balance}
+.feedback.warn{color:var(--rust)}
+.pick{justify-content:center; flex-wrap:wrap; gap:.7em}
+.pick.equal{display:grid; grid-auto-flow:column; grid-auto-columns:1fr; align-items:stretch}
+.sheet{padding:1.3em 1.4em; border:2px solid; border-radius:18px; background:var(--white); text-align:left; box-shadow:0 5px var(--ink)}
+.muted{color:var(--muted)}
+.green{color:var(--green)}
+.rust{color:var(--rust)}
+.shout{font-size:clamp(45px,5vw,92px); font-weight:800; letter-spacing:-.05em; line-height:1}
+.stamp{display:inline-block; padding:.32em .64em; border:2px solid; border-radius:.45em; background:var(--butter); font-weight:bold}
+dialog{background:var(--paper); color:var(--ink); width:min(725px,94vw); max-height:88dvh; border:2px solid; border-radius:18px; padding:0; overscroll-behavior:contain}
+dialog::backdrop{background:#2c2232a1}
+dialog header{position:sticky; top:0; display:flex; align-items:center; justify-content:space-between; gap:1em; background:var(--paper); padding:1em 1.2em; border-bottom:1px solid var(--line); z-index:1}
+dialog section{padding:1.3em; display:grid; gap:1.1em}
+dialog p{overflow-wrap:anywhere}
+dialog a{color:var(--green); font-weight:700; text-underline-offset:.2em}
+dialog button{min-height:44px}
+#jumps{display:grid; grid-template-columns:1fr 1fr; gap:.3em}
+.jump{display:flex; align-items:center; text-align:left; gap:.6em; padding:.5em; border-radius:.5em}
+.jump b{color:var(--rust)}
+.jump[aria-current=step]{background:var(--butter)}
+[hidden]{display:none!important}
+@keyframes rise{from{transform:translateY(10px); opacity:.5}to{transform:translateY(0); opacity:1}}
+@keyframes land{from{transform:translateY(-12px) scale(1.04)}to{transform:none}}
+.new{animation:rise .24s ease-out}
+.drop{transform-origin:center; transform-box:fill-box; animation:land .38s cubic-bezier(.15,.55,.3,1.8)}
+#scene[data-scene="1"] h1{font-size:clamp(62px,min(7.5vw,12vh),124px); line-height:.97; letter-spacing:-.065em}
+.box{width:100%; height:clamp(208px,min(28vw,43vh),485px)}
+.bakery .choice{padding:.52em .35em; flex-direction:column; gap:.22em}
+.bakery svg{height:clamp(35px,4.2vw,72px); max-width:93%}
+.trays{display:grid; grid-template-columns:1fr 1fr; gap:.5em}
+.trays svg{height:min(14vw,22vh)}
+.trays.shared{grid-template-columns:1fr}
+.trays.shared svg{height:min(15.7vw,23vh)}
+.ticket{position:relative; border:2px solid; border-top:11px solid; background:var(--white); border-radius:4px; padding:1.55em 1.05em; text-align:left; box-shadow:0 .35em #ecdcc6}
+.ticket:after{content:""; position:absolute; top:-11px; left:0; width:100%; height:9px; background:repeating-linear-gradient(90deg, var(--rose) 0 1.55em, var(--butter) 1.55em 3.1em)}
+.ticket .big{padding-block:.65em; border-bottom:2px dashed var(--line); margin-bottom:.68em}
+.tiles,.groups{display:flex; align-items:stretch; gap:5px}
+.tiles>span{display:flex; flex:1; align-items:center; justify-content:center; min-width:0; padding:.78em 0; border:2px solid var(--ink); background:var(--butter); color:var(--ink); border-radius:9px; font-size:clamp(16px,3.55cqw,30px); font-weight:bold}
+.tiles .end{background:var(--ink); color:var(--paper)}
+.tiles .second{background:var(--mint)}
+.tiles .error{background:var(--rose); border-color:var(--rust)}
+.tiles .faded{color:var(--muted); border-color:var(--line); background:repeating-linear-gradient(135deg,#eee7da 0 4px,var(--paper) 4px 8px)}
+.groups{margin-top:.45em; font-weight:700}
+.groups>span{display:flex; justify-content:center; border:2px solid; border-radius:6px; border-top:none; padding:.4em 0; white-space:nowrap; min-width:0}
+.groups>span+span{color:var(--green)}
+.groups .warn{color:var(--rust)}
+.ribbon{display:flex; gap:.3em; padding:15px 0; justify-content:center}
+.ribbon .tiles{flex:1}
+.ribbon .tiles>span{font-size:clamp(14px,2.95cqw,26px)}
+.caps{display:grid; grid-template-columns:repeat(12,1fr); gap:5px}
+.caps span{min-width:0; display:block; font-size:clamp(14px,3.4cqw,28px); padding-block:.7em}
+.caps span:nth-child(8){position:relative; margin-right:4px}
+.caps span:nth-child(8):after{content:""; position:absolute; right:-8.5px; top:-65%; bottom:-65%; border-right:3px dashed var(--rust)}
+.caplabel{display:flex; justify-content:space-between; font-weight:700; color:var(--rust)}
+.strip{display:flex; gap:.7em; align-items:center; justify-content:center; font-weight:700}
+.strip::before,.strip::after{content:""; border-top:1px dashed var(--line); flex:1}
+.gate{border:2px solid; border-radius:16px; background:var(--butter); padding:.85em}
+.gate .readout{margin-inline:.1em; margin-bottom:.3em; gap:.3em}
+.gate .readout span{display:flex; gap:.45em; align-items:center; font-weight:bold}
+.gate svg{width:1.7em}
+.phases{display:grid; grid-template-columns:repeat(4,1fr); gap:.36em}
+.phase{display:flex; flex-direction:column; gap:.52em; align-items:center; justify-content:center; font-weight:700; padding:.8em .22em; border:2px solid; border-radius:10px; background:var(--white)}
+.phase svg{width:min(90%,12cqw); height:11cqw}
+.phase.timed{background:var(--mint)}
+.phase.after{background:#eee5d3; color:var(--muted); border-style:dashed}
+.phase .mark{font-size:.94em; line-height:1.2}
+.phase.last{box-shadow:inset 0 0 0 3px var(--green)}
+.phase.last .mark{color:var(--green)}
+.lanes{display:grid; grid-template-columns:1fr 1fr; gap:1.05em; align-items:stretch}
+.lane{position:relative; padding:1.2em .35em .8em; margin-block:1.15em; border:2px dashed var(--line); border-radius:.6em; color:var(--muted); min-width:0}
+.lane.lit{background:var(--mint); border:2px solid; box-shadow:0 3px; color:var(--ink)}
+.lane.lit.alt{background:var(--lilac)}
+.lane.lit::before,.lane.lit::after{content:""; position:absolute; width:2px; left:50%; height:1.45em; background:var(--ink)}
+.lane.lit::before{bottom:100%}
+.lane.lit::after{top:100%}
+.lane b{display:block; text-wrap:balance; margin-bottom:.28em}
+.lane svg{width:2.2em; margin:0 auto .5em}
+.lineup{display:flex; justify-content:space-around; gap:.65em; padding:.55em; background:var(--ink); border-radius:12px}
+.lineup span{flex:1; padding:.55em .1em; font-weight:700; background:var(--butter); border-radius:6px}
+.lineup .accent{background:var(--lilac)}
+.lineup .ready{background:var(--mint)}
+.lineup .empty{color:var(--paper); background:transparent; border:1px dashed}
+.rack{display:grid; grid-template-columns:repeat(3,1fr); gap:.6em}
+.parcel{border:2px solid; border-radius:.5em; padding:.6em .2em; text-align:center; font-weight:bold; background:var(--white)}
+.parcel b{display:block; font-size:clamp(28px,6cqw,50px)}
+.parcel.done{background:var(--mint)}
+.parcel.work{background:var(--butter)}
+.parcel.empty{background:transparent; border-style:dashed; color:var(--muted)}
+.yard{padding:.8em 0; border-block:3px solid; background:repeating-linear-gradient(90deg,transparent 0 8%,#eadfc9 8% 8.5%)}
+@media(max-width:580px){
+  .phase{font-size:clamp(13px,3.65vw,18px); padding-block:.8em}
+  .phases{gap:4px}
+  .gate{padding:.78em .42em}
+  .gate .readout{font-size:.92em}
+  .ribbon .tiles>span{font-size:clamp(11.5px,3.25vw,17px); border-width:1px; border-radius:5px}
+  .ticket{padding:1em .62em}
+  .tiles{gap:3px}
+  .caps{gap:4px}
+  .caps span:nth-child(8):after{right:-7px; border-width:2px}
+  .groups{font-size:.9em}
+  .lanes{gap:.65em}
+  .lineup{gap:.35em}
+  .parcel{font-size:clamp(13px,3.7vw,16px)}
+  .rack{gap:.48em}
+}
+.ticket .readout>svg{width:2.5em}
+.ticket .readout>.big{padding:0; border:0; margin:0}
+.ticket .readout>.tiles span{font-size:clamp(15px,3.55cqw,30px)}
+#scene{padding-block:clamp(14px,2.1vh,42px)}
+@media(min-width:801px) and (min-aspect-ratio:1/1){
+  .foot,.mast{padding-block:clamp(10px,1.8vh,26px)}
+  .stage{gap:clamp(12px,1.9vh,28px)}
+}
+.bars{display:grid; gap:.68em}
+.barname{font-weight:bold; text-align:left; gap:.3em}
+.barname b{font-size:clamp(20px,4.35cqw,38px); line-height:1.04; white-space:nowrap; letter-spacing:-.03em}
+.bartrack{position:relative; border:2px solid; border-radius:9px; height:clamp(29px,6.1cqw,52px); margin-top:.33em; background:linear-gradient(90deg,transparent 49.8%,#ddd6cb 49.8% 50.2%,transparent 50.2%),#f5f0e2}
+.barfill{height:100%; border-right:2px solid; border-radius:6px; background:var(--rose); transform-origin:left}
+.barfill.fast{background:var(--mint)}
+.barfill.other{background:var(--lilac)}
+.barfill.gold{background:var(--gold)}
+.barfill.run{animation:grow var(--time) cubic-bezier(.15,.55,.5,1) both}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.scale{position:relative; font-size:.94em; margin:.42em 0; line-height:1.05; color:var(--muted); height:1.1em}
+.scale span{position:absolute; left:var(--tick); transform:translateX(-50%); white-space:nowrap}
+.sheet:has(.scale){padding-inline:max(1.38em,4cqw)}
+.estimate{margin:0; width:100%; height:46px; accent-color:var(--rust); cursor:ew-resize}
+.estimate::-webkit-slider-thumb{transform:scale(1.45)}
+.frozen{position:absolute; left:var(--guess); top:-.4em; bottom:-.4em; border-left:3px dashed var(--rust)}
+.betline{display:flex; align-items:center; justify-content:space-between; gap:.5em; font-weight:bold}
+.betline output{color:var(--rust); font-size:clamp(22px,6.35cqw,54px); line-height:1.15; letter-spacing:-.04em}
+.pairs{display:grid; grid-template-columns:repeat(5,1fr); gap:.45em}
+.pairs .choice{padding:.52em .19em}
+.grid88{display:grid; grid-template-columns:repeat(11,1fr); gap:.22em; padding:1em 0 .76em}
+.grid88 span{display:flex; align-items:center; justify-content:center; border-radius:4px; background:var(--mint); height:clamp(14px,3.8cqw,34px); color:var(--green)}
+.grid88 span::after{content:""; width:21%; height:46%; transform:rotate(45deg) translate(-15%,-12%); border:solid currentColor; border-width:0 2px 2px 0}
+
+
+.checkrow{display:flex; align-items:baseline; gap:.4em; justify-content:space-between; font-size:clamp(17px,3.5cqw,29px)}
+.checkrow b{font-size:1.22em; letter-spacing:-.035em}
+.punch{background:var(--butter); text-align:center; font-weight:bold; padding:.4em .5em; border-radius:.44em}
+.bisect{display:grid; grid-template-columns:1fr 1fr; gap:1em}
+.giant{min-width:0; display:flex; flex-direction:column; justify-content:center; font-weight:bold; padding:1.1em .2em; gap:.8em; align-items:center}
+.giant svg{width:26%; height:auto}
+.giant b{font-size:1.3em; line-height:1.12}
+.giant:first-child{background:var(--butter)}
+.giant:last-child{background:var(--mint)}
+.giant .shout{font-size:clamp(21px,7cqw,66px)}
+#scene[data-scene="11"] .phase{padding-block:.55em}
+#scene[data-scene="11"] .phase svg{width:min(90%,8.6cqw); height:7.8cqw}
+@media(min-width:801px) and (min-aspect-ratio:1/1){
+  #scene[data-scene="11"] .phase svg{height:min(7vh,8cqw)}
+}
+@media(max-width:580px){
+  .pairs{gap:5px}
+  .pairs .choice{font-size:clamp(14px,3.6vw,16px)}
+  .scale{margin:.35em 0 .65em; font-size:.9em}
+  .bars{gap:.7em}
+  .betline{font-size:.95em}
+  .barname,.checkrow{font-size:1em}
+  .checkrow b{font-size:1.16em}
+  .grid88{gap:.17em}
+  .bisect{gap:.62em}
+  .giant b{font-size:1.1em}
+  .giant .shout{font-size:clamp(18px,6.7cqw,36px)}
+  .giant span:last-child{max-width:94%}
+  .punch{font-size:.94em}
+}
+.bundle{display:flex; align-items:center; justify-content:center; gap:1em; background:var(--butter); padding:.75em 1em; font-weight:700; border:2px solid; border-radius:12px}
+.bundle svg{width:3.2em}
+.bundle.denied{background:var(--rose)}
+.fork{width:50%; margin:auto; height:2.4em; display:flex; flex-direction:column; align-items:center}
+.fork:before{content:""; height:50%; border-left:3px solid}
+.fork:after{content:""; width:100%; height:50%; border:3px solid; border-bottom:none; border-radius:10px 10px 0 0}
+.tools{display:flex; justify-content:center; gap:.68em}
+.tools .bundle{flex:1; padding:.78em .35em; gap:.55em; flex-direction:column; background:var(--mint)}
+.tools .bundle+div{background:var(--lilac)}
+.tools .bundle svg{width:2.35em}
+.tools.single .bundle{background:var(--white)}
+.tools.single:before{content:""; height:2em; border-left:3px solid; margin:auto}
+.tools.single{flex-direction:column; gap:0}
+.tools.single .bundle{flex-direction:row}
+.chain{display:flex; align-items:center; justify-content:space-between; gap:.35em}
+.chain>span{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.55em; padding:1.2em .45em; flex:1; align-self:stretch; border-radius:.6em; background:var(--white); font-weight:bold; text-align:center; border:2px solid}
+.chain>span svg{width:3em}
+.chain>svg{width:1.5em}
+.chain>span:nth-child(3){background:var(--rose)}
+.letters{display:flex; gap:.6em; justify-content:center; padding:.3em 0}
+.letters span{min-width:21%; display:flex; align-items:center; justify-content:center; gap:.32em; padding:.26em .4em; border:2px solid; border-radius:.26em; font-size:clamp(38px,9cqw,76px); font-weight:800; background:var(--butter); box-shadow:0 .075em}
+.letters span.joined{background:var(--mint)}
+.letters span.wrong{background:var(--rose)}
+.merges{display:grid; grid-template-columns:1fr 1fr; gap:.7em}
+.merges .choice{flex-direction:column; padding:.85em .3em}
+.merges .choice b{font-size:clamp(23px,5cqw,46px); letter-spacing:-.03em}
+.merges span{font-weight:500; line-height:1.2}
+.trace{display:grid; grid-template-columns:max-content 1fr; gap:.6em .8em; align-items:center; font-weight:700; text-align:left}
+.trace .laneBar{position:relative; height:1.1em; border-radius:4px; background:#ece7df}
+.trace .slice{position:absolute; height:100%; border:2px solid; border-radius:4px; min-width:2px; transform-origin:left; animation:grow .45s ease-out}
+.trace .scale{margin:.25em 0; font-weight:500}
+.trace .laneBar::before{content:""; position:absolute; border-left:2px dotted var(--green); top:-.4em; bottom:-.4em; left:var(--end)}
+.trace .tiny{border-width:1px}
+.bakes{display:grid; grid-template-columns:1fr auto; text-align:left; gap:.36em 1em; align-items:center; font-weight:bold; margin-top:.5em}
+.bakes>div{background:var(--butter); border-radius:6px; border:1.5px solid; display:flex; align-items:center; padding:.35em .6em; gap:.75em}
+.labels{display:grid; grid-template-columns:repeat(10,1fr); grid-auto-rows:1fr; gap:.26em; padding:.75em .6em; background:var(--white); border-block:2px dashed var(--line)}
+.labels span{display:flex; align-items:center; justify-content:center; border-radius:.33em; background:var(--butter); padding:.3em .16em; border:1.75px solid}
+.labels .blank{border:1.75px dashed var(--line); background:transparent}
+.labels svg{height:min(4vh,5.7cqw)}
+.bakes>div:last-of-type{background:var(--mint)}
+.finish{width:90%; margin:auto; display:flex; justify-content:center}
+.finish svg{height:min(19vw,22vh)}
+
+.last{display:flex; gap:.6em; justify-content:center; align-items:center; font-weight:bold; color:var(--green)}
+.last svg{width:2em}
+.mark{font-weight:700}
+.link{display:inline-block; text-underline-offset:.25em; font-weight:700; color:var(--green)}
+@media(max-width:580px){
+  .chain{gap:.15em; font-size:clamp(14px,3.8vw,18px)}
+  .chain>span{padding:.75em .18em}
+  .chain>svg{width:.9em}
+  .chain>span svg{width:2.8em}
+  .trace{font-size:.94em; gap:.65em .5em}
+  .trace .scale{font-size:.88em}
+  .labels{gap:.15em; padding:.48em .2em}
+  .bakes{margin-top:0}
+}
+@media(min-width:801px) and (min-aspect-ratio:1/1){
+  .grid88 span{height:clamp(12px,min(3.05cqw,2.4vh),32px)}
+  .grid88{gap:.18em; padding:.7em 0}
+}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
+/* Story styles */
+@media(max-width:1050px){
+  .keys{display:none}
+  .foot{gap:.7em}
+  #scene{gap:3.3%; grid-template-columns:38fr 60fr}
+  .choice{padding:.55em .72em}
+}
+@media(max-width:800px),(max-aspect-ratio:1/1){
+  :root{--edge:clamp(16px,4.5vw,36px); --gap:16px; --body:clamp(18px,4.4vw,24px)}
+  .page{max-width:760px}
+  .brand{font-size:clamp(19px,4.8vw,28px)}
+  .mast{padding-block:10px}
+  .mast .flex{gap:7px}
+  .plain,.primary,.choice{min-height:44px; font-size:1em; padding:.55em .75em; border-radius:10px}
+  .mast .plain{padding:.3em .53em}
+  .mast .plain svg{display:none}
+  #scene{display:flex; flex-direction:column; justify-content:center; align-items:stretch; gap:clamp(18px,3.5vh,38px); padding:clamp(18px,3vh,34px) 0; margin:auto; width:100%}
+  h1,#scene[data-scene="1"] h1{font-size:clamp(36px,8.8vw,61px); line-height:1.04; letter-spacing:-.05em}
+  .intro{gap:.64em}
+  .intro p{max-width:100%; line-height:1.35}
+  .stage>.feedback{min-height:2.65em; font-size:var(--body)}
+  .box{height:auto; max-height:35vh}
+  .bakery .choice{padding:.52em .14em; gap:.3em}
+  .bakery svg{height:clamp(30px,8.5vw,56px)}
+  .trays svg{height:26vw; max-height:20vh}
+  .trays.shared svg{height:34vw; max-height:20vh}
+  .foot{position:sticky; z-index:2; bottom:0; gap:6px; justify-content:space-between; padding:10px 0 max(10px,env(safe-area-inset-bottom))}
+  .foot .plain{padding-inline:.2em}
+  .foot .track{display:none}
+  .foot .plain svg{width:1.05em}
+  .sheet{padding:1em .82em; border-radius:14px}
+  body{scroll-padding-bottom:72px}
+  html{scroll-padding-bottom:72px}
+}
+@media(max-width:555px){
+  .brand svg{display:none}
+  .mast{gap:3px}
+  #jumps{grid-template-columns:1fr}
+  .pick{gap:9px}
+  .pick.equal .choice{padding-inline:.3em}
+}
+@media(max-width:374px){
+  .brand{max-width:100px; font-size:17px; line-height:1.03}
+  .foot .plain svg{display:none}
+  .foot .plain{min-width:46px}
+  .ticket>.tiles>span{font-size:14px; border-width:1px}
+  .foot .primary{padding-inline:.5em}
+  .foot{font-size:15px}
+  .bakery .choice{font-size:15px}
+  .foot .primary svg{display:none}
+}
+@media(max-width:480px){
+  .ribbon .tiles{display:grid; grid-template-columns:4fr 5fr 4fr 4fr 4fr 2fr 5fr 2fr; gap:2px}
+  .ribbon .tiles>span{font-size:clamp(12px,3.75vw,18px)}
+  .groups.cut5>span:first-child{flex:21!important}
+  .groups.cut5>span:last-child{flex:9!important}
+  .groups.cut6>span:first-child{flex:23!important}
+  .groups.cut6>span:last-child{flex:7!important}
+  .groups.cut7>span:first-child{flex:28!important}
+  .groups.cut7>span:last-child{flex:2!important}
+}
+@media(max-width:800px) and (max-height:850px){
+  #scene{gap:16px; padding-block:16px}
+  .intro{gap:.53em}
+  .stage{gap:13px}
+  .phase{padding-block:.55em}
+  .ticket{padding-block:.78em}
+}
+@media(max-width:800px) and (max-height:800px){
+  .foot{position:relative}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important; animation:none!important; scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+  <symbol id="sun" viewBox="0 0 56 40">
+    <g fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round">
+      <path d="M4 28h48M9 35h38M28 3v5M13 7l3 5M3 17l5 2M43 7l-3 5M53 17l-5 2"/>
+      <path d="M12 28a16 16 0 0 1 32 0z" fill="#ffbf4a"/>
+    </g>
+  </symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.4" d="M1 5h4m3 0h15M1 12h4m3 0h15M1 19h4m3 0h15"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2"><path d="M12 5Q8 2 2 3v15q5-1 10 2 5-3 10-2V3Q16 2 12 5v15"/></g></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="reset-icon" viewBox="0 0 24 24"><path d="M3 4v7h7M3.3 11A9 9 0 1 1 5 17" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <pattern id="check" width="36" height="36" patternUnits="userSpaceOnUse"><path fill="#fffdf3" d="M0 0h36v36H0z"/><path fill="#ef8067" opacity=".22" d="M0 0h36v18H0zM0 0h18v36H0z"/></pattern>
+  <symbol id="roll" viewBox="0 0 100 90">
+    <ellipse cx="51" cy="52" rx="43" ry="33" fill="#633625" opacity=".28"/>
+    <path d="M6 48C-2 2 92-10 94 43C98 92 10 95 6 48Z" fill="#bf5825" stroke="#382533" stroke-width="3"/>
+    <path d="M7 43C9 6 77-7 91 35C98 76 8 88 7 43Z" fill="#f69736"/>
+    <path d="M12 38C21 5 69 3 84 27C63 20 57 41 36 42S18 54 12 38Z" fill="#ffc959"/>
+    <g fill="#ffe5a7" stroke="#923b1b" stroke-width="2" stroke-linejoin="round">
+      <path d="M22 43Q24 22 42 17Q30 29 32 44Z"/><path d="M41 51Q40 26 61 15Q48 33 51 53Z"/><path d="M62 50Q57 32 76 22Q67 35 71 47Z"/>
+    </g>
+    <path stroke="#fdd283" d="M30 60l3 1m11 1 3-2m24-2 3-3m4-18 2 2" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="swirl" viewBox="0 0 100 90">
+    <path d="M8 47C4-5 88-10 93 38C103 91 23 103 8 47Z" fill="#9e4430" stroke="#392335" stroke-width="3"/>
+    <path d="M11 45C3 8 77-10 91 34C104 68 27 93 11 45Z" fill="#fb9477"/>
+    <path d="M34 59Q2 33 36 20C79 3 102 58 57 61C18 62 26 27 53 31Q68 33 59 44L51 44" fill="none" stroke="#913547" stroke-width="7" stroke-linecap="round"/>
+    <path d="M15 48C6 12 76-5 90 40M30 48Q26 28 51 27Q70 26 65 43M43 61Q71 72 83 48" fill="none" stroke="#fff1cd" stroke-width="5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="bun" viewBox="0 0 100 90">
+    <path d="M7 51Q3 14 46 7C91 2 112 56 77 76C57 87 13 83 7 51Z" fill="#77402d" stroke="#392335" stroke-width="3"/>
+    <path d="M9 47Q19-1 65 11C113 28 83 61 75 55Q71 74 59 58Q42 74 37 58Q17 68 9 47Z" fill="#aedab2"/>
+    <path d="M23 33Q38 11 62 20" fill="none" stroke="#faffd9" stroke-width="5" stroke-linecap="round"/>
+    <path d="M41 36l4 4m15-9 4 3m-6 13 3-3M25 47l3-4m48-5-4 3" stroke="#31594e" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="pie" viewBox="0 0 100 90">
+    <path d="M6 41Q5 13 49 9Q94 11 94 46Q87 82 48 81Q9 79 6 41Z" fill="#c67b3a" stroke="#392335" stroke-width="3"/>
+    <ellipse fill="#ffce71" cx="49" cy="38" rx="42" ry="31"/>
+    <ellipse fill="#963b42" cx="49" cy="38" rx="32" ry="23"/>
+    <path d="M21 33l33 27M35 21l38 31M52 16l29 23M21 48l33-31M35 59l36-34M52 60l27-23" stroke="#ffd681" stroke-width="6" fill="none"/>
+  </symbol>
+</defs>
+</svg>
+<div class="page">
+  <header class="mast">
+    <div class="brand"><svg aria-hidden="true" viewBox="0 0 56 40"><use href="#sun"/></svg>The morning batch</div>
+    <div class="flex">
+      <button class="plain" id="browse" aria-haspopup="dialog" aria-keyshortcuts="M"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#list"/></svg>Scenes</button>
+      <button class="plain" id="details-toggle" aria-haspopup="dialog" aria-keyshortcuts="D N"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#book"/></svg>Details</button>
+    </div>
+  </header>
+  <main id="scene"></main>
+  <div class="sr" id="status" role="status" aria-atomic="true"></div>
+  <footer class="foot">
+    <button class="plain" id="back" aria-keyshortcuts="ArrowLeft PageUp"><svg aria-hidden="true" style="transform:rotate(180deg)" viewBox="0 0 24 24"><use href="#arrow"/></svg>Back</button>
+    <span class="count"></span><span class="track" aria-hidden="true"></span>
+    <span class="keys"><kbd>←</kbd><kbd>→</kbd> to move</span>
+    <button class="plain" id="reset" aria-label="Reset this scene" aria-keyshortcuts="R"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#reset-icon"/></svg>Reset</button>
+    <button class="primary" id="next" aria-keyshortcuts="ArrowRight PageDown"><span>Next</span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg></button>
+  </footer>
+</div>
+<dialog id="menu" aria-labelledby="menu-title">
+  <header><h2 id="menu-title">Scenes</h2><button class="plain" data-close>Close</button></header>
+  <section>
+    <nav id="jumps"></nav>
+    <button class="choice" id="restart">Restart the story</button>
+    <p>Use the arrows or swipe to move. Press D for details, R to reset one scene and M for this menu.</p>
+  </section>
+</dialog>
+<dialog id="details" aria-labelledby="detail-title">
+  <header><h2 id="detail-title"></h2><button class="plain" data-close>Close</button></header>
+  <section id="notes"></section>
+</dialog>
+<noscript>Turn on JavaScript to try the packing puzzle.</noscript>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const scene = byId("scene");
+const scenes = [];
+const saved = [];
+let current = 0;
+const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24"><use href="#${name}"/></svg>`;
+const feedback = (msg, warning=false) => `<p class="feedback${warning?" warn":""}">${msg}</p>`;
+const row = (content, equal=false) => `<div class="pick${equal?" equal":""}">${content}</div>`;
+function choice(key, value, label, active, extra=""){
+  const name=key==="pair"&&value?`aria-label="Pair ${value}"`:"";
+  const pressed = active === undefined ? "" : `aria-pressed="${active === value}"`;
+  return `<button type="button" class="choice ${extra}" data-key="${key}" data-val="${value}" ${name} ${pressed}>${label}</button>`;
+}
+const switches = (key, active, labels) => row(labels.map((label,i)=>choice(key,i,label,active)).join(""),true);
+function intro(label,title,body){
+  return `<div class="intro">${label?`<div class="label">${label}</div>`:""}<h1 tabindex="-1">${title}</h1><p>${body}</p></div>`;
+}
+const pastry = (kind,x,y,w,rotation=0,land=false) => `<use href="#${kind}" x="${x}" y="${y}" width="${w}" height="${w*.9}" transform="rotate(${rotation} ${x+w/2} ${y+w*.45})"${land?' class="drop"':""}/>`;
+function tray(kinds, description, hero=false){
+  const high = hero ? 396 : 285;
+  const lid = hero ? `<g stroke="#292331" stroke-width="3.4" stroke-linejoin="round">
+    <path d="M60 129 36 32Q32 6 57 6h446q25 0 21 26l-24 97" fill="#90cbb7"/>
+    <path d="M78 121 56 24h448l-21 97" stroke-width="2" fill="#cee8d1"/>
+    <path d="M39 54H12l21 74h42M521 54h27l-21 74h-42" fill="#71ad9e"/>
+    <g stroke="none" fill="#292331"><use href="#sun" x="125" y="46" width="60" height="43"/>
+    <text x="202" y="80" font-size="35" font-weight="700">${kinds.length} of 8 packed</text></g>
+  </g>`:"";
+  const places = Array.from({length:8},(_,i)=>{
+    const x = 56+(i%4)*113, y = 16+Math.floor(i/4)*101;
+    return kinds[i] ? pastry(kinds[i],x,y,109,[8,-11,2,-6,-8,7,-4,5][i],hero&&i>5)
+      : `<ellipse cx="${x+54}" cy="${y+49}" rx="46" ry="40" fill="#fffcf0" stroke="#6b554e" stroke-width="3.7" stroke-dasharray="8 6"/>`;
+  }).join("");
+  return `<svg class="${hero?"box":"tray"}" role="img" aria-label="${description}" viewBox="0 0 560 ${high}">${lid}
+    <g transform="translate(0 ${hero?110:3})">
+      <ellipse cx="284" cy="253" rx="268" ry="25" fill="#eddab9"/>
+      <g stroke="#292331" stroke-width="3.6" stroke-linejoin="round">
+        <path d="M45 3h470l25 224-6 32H27l-7-32Z" fill="#409785"/>
+        <path d="M45 3h470l25 224H20Z" fill="url(#check)"/>
+        <path d="M45 3h470l-9 15H54ZM20 227 45 3l9 15-15 196ZM515 3l25 224-19-13-15-196Z" fill="#72b59d"/>
+        <path d="M20 227h520l-19-13H39Z" fill="#bcead3"/>
+        <path d="M235 227h90l-6 15h-78Z" fill="#eef5d5" stroke-width="2.2"/>
+      </g>${places}
+    </g></svg>`;
+}
+const batch = (n,kind) => Array(n).fill(kind);
+const orders = [[6,"roll","rolls"],[5,"pie","pies"],[3,"bun","buns"],[2,"swirl","swirls"]];
+scenes.push({
+  name:"The bakery",
+  intro:()=>intro("","Two spaces <em>left.</em>","Each box holds eight pastries. Keep every order together. <b>Which order would you add?</b>"),
+  view:({order})=>{
+    const full = order===2;
+    const buttons = orders.slice(1).map(([n,kind,name])=>{
+      const pile = `<svg aria-hidden="true" viewBox="0 0 ${100+42*(n-1)} 92">${batch(n,kind).map((k,i)=>pastry(k,i*42,0,100,i%2?7:-9)).join("")}</svg>`;
+      return choice("order",n,pile+`${n} ${name}`,order);
+    }).join("");
+    return tray([...batch(6,"roll"),...batch(full?2:0,"swirl")],full?"Six rolls and two swirls fill a box.":"Six rolls fill six of the eight spaces.",true)
+      + `<div class="bakery">${row(buttons,true)}</div>`
+      + feedback(full?"A perfect fit. Two whole orders in one box.":order?`That leaves ${order-2} outside the box. Try another order.`:"Six rolls are already in the box.",order && !full);
+  },
+  advance:s=>s.order!==2 && ["Try a fit",{order:2}],
+  details:() => ["There are four orders this morning. One customer wants six rolls, another five pies, another three buns and the last two swirls. Each pastry takes one space. An order can share a box but must stay together."]
+},{
+  name:"Four orders",
+  intro:()=>intro("At the bakery","How many boxes?","There are 16 pastries in four orders. Try packing the largest order first. Put the next one in the tightest space that fits."),
+  view:({share=0})=>{
+    const [a,b,c,d]=orders.map(([n,type])=>batch(n,type));
+    const boxes=share?[[...a,...d],[...b,...c]]:[a,b,c,d];
+    return switches("share",share,["One order per box","Share boxes"])
+      + `<div class="trays ${share?"shared":""}">${boxes.map((list,i)=>tray(list,share?["Six rolls and two swirls","Five pies and three buns"][i]:`${list.length} ${orders[i][2]}`)).join("")}</div>`
+      + feedback(share?"Two full boxes. Every order stays together.":"Four boxes. Half the spaces are empty.");
+  },
+  advance:s=>!s.share && ["Pack together",{share:1}],
+  details:()=>["The rule is called best fit decreasing. Try the biggest remaining order each time. If several boxes have room, choose the one with the least room left afterward. Open a new box only when none fits.","Here that rule fills both boxes. With other order sizes it can leave gaps."]
+});
+const oven = [
+  ["The",1784],["·oven",47139],["·is",1395],["·hot",8480],[".",1046],["End",2]
+];
+const reply = [["OK",13257],["End",2]];
+const ticket = (heading,body) => `<div class="ticket"><div class="readout"><b>Kitchen ticket</b>${icon("sun")}</div><div class="big">${heading}</div>${body}</div>`;
+function pieces(words,numeric=false){
+  return words.map(([word,id])=>`<span class="${word==="End"?"end":""}">${numeric?id:word}</span>`).join("");
+}
+const archiveTitle="Halo competition · Archived CPU test";
+const localTitle="Separate Windows experiment";
+const sampleName="FineWeb-Edu";
+const output={docs:100000, rows:22345, ids:91192682, blocks:88, sha:"89efddbd0d516ae1ad15d18e00bcb2a882e80af2f522a72263dbad0a57e27fc6"};
+const fmt = n=>n.toLocaleString("en-US");
+const archive={
+  base:"Stock", version:"V3", start:"f08583f6", end:"d46b1232", precision:1, scale:24,
+  pairs:[[22.624,4.817],[22.873,4.808],[22.263,4.868],[22.622,4.873]]
+};
+const local={
+  base:"V3", version:"New setup", start:"b2df254f", end:"67b67afd", precision:2, scale:14,
+  pairs:[[10.2395551,4.9667312],[12.0655127,5.3963938],[11.6270381,6.1254266],[12.0966649,5.7981345]],
+  setup:[[6.1225722,1.738717],[7.2878428,1.6846055],[6.6673414,1.6246501],[6.4898098,1.6270832]],
+  packing:[[4.1169829,3.2280142],[4.7776699,3.7117883],[4.9596967,4.5007765],[5.6068551,4.1710513]],
+  fallback:[297,259]
+};
+function medians(pairs){
+  return [0,1].map(side=>{
+    const col=pairs.map(pair=>pair[side]).sort((a,b)=>a-b);
+    const mid=Math.floor(col.length/2);
+    return col.length%2?col[mid]:(col[mid-1]+col[mid])/2;
+  });
+}
+const timedOrder=run=>run.pairs.map((pair,i)=>`Pair ${i+1} ran ${i%2?run.version:run.base} first. ${run.base} took ${pair[0].toFixed(3)} s and ${run.version} took ${pair[1].toFixed(3)} s.`);
+const drawings={
+  clock:`<circle cx="40" cy="45" r="29" fill="#fffaed"/><path d="M40 23v22l13 7M33 5h14m-7 0v10m21 6 6-7"/><path d="M40 16a29 29 0 0 1 29 29" stroke="#ad381e" stroke-width="6"/>`,
+  setup:`<path d="M14 9h43l10 11v48H14z" fill="#fffeef"/><path d="M56 9v13h11M25 25h18M25 37h30M25 48h30M25 59h14"/><path d="M10 15H6v59h55v-4" fill="none"/>`,
+  pack:`<path d="M6 17h68v46H6z" fill="#eee7da"/><path d="M13 25h32v11H13zM13 44h16v11H13z" fill="#ffbf4a"/><path d="M51 25h16v11H51zM35 44h32v11H35z" fill="#ffac91"/>`,
+  save:`<path d="M12 9h45l12 12v50H12z" fill="#fffeef"/><path d="M25 9v21h27V9M22 70V42h38v28" fill="#ffbf4a"/><path d="M31 51h20m-20 9h14"/>`,
+  open:`<path d="M9 65V14h23l7 8h28v43z" fill="#ffbf4a"/><path d="M18 53V9h36l9 10v34Z" fill="#fffdf3"/><path d="M31 25l5 5 12-13" stroke="#10594d"/><path d="m9 65 9-27h57l-9 27Z" fill="#ffc756"/>`
+};
+const pict = name=>`<svg viewBox="0 0 80 80" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round">${drawings[name]}</g></svg>`;
+function route(stop,caption){
+  return `<div class="gate"><div class="readout"><span>${pict("clock")}${caption}</span></div>
+    <div class="phases">${["Setup","Pack","Save","Reopen"].map((name,i)=>{
+      const state=stop===undefined?"":i>stop?"after":"timed";
+      const label=stop===undefined?"":i===stop?"Stop":i>stop?"Outside":i===0?"Start":"Timed";
+      return `<div class="phase ${state} ${stop===i?"last":""}">${pict(["setup","pack","save","open"][i])}${name}${label?`<span class="mark">${label}</span>`:""}</div>`;
+    }).join("")}</div></div>`;
+}
+const oldScope=`The competition kit ran on one machine with 16 dedicated CPU slots and no visible GPUs. Stock means the original Halo software. Both versions used the same staged tokenizer files and ${fmt(output.docs)} ${sampleName} documents in the same order.`;
+const localScope="This Windows test called functions taken from the code. Its clock starts when the tokenizer loads and ends after the rows are packed in memory and the reader and workers close. It excludes imports, warming files, saving, reopening and checking the output.";
+scenes.push({
+  name:"A note from the kitchen",
+  intro:()=>intro("From pastries to text","How does a machine read a note?","A language model learns to predict the next piece of text. A <b>tokenizer</b> splits text into pieces called tokens and gives each a number, its ID."),
+  view:({mode=0})=>switches("mode",mode,["Text","Tokens","IDs"])+
+    ticket("The oven is hot.", mode===0?`<div class="readout"><span>Reply</span><strong class="big">OK</strong></div>`:
+      `<div class="tiles">${pieces(oven,mode===2)}</div><div class="readout" style="margin-top:1em"><span>Reply</span><div class="tiles" style="width:39%">${pieces(reply,mode===2)}</div></div>`)+
+    feedback(["Two short messages from the bakery.","A dot before a word stands for a space. Each message gets an end marker.","Here the number 2 means “end of message”."][mode]),
+  advance:({mode=0})=>mode<2&&[mode?"See IDs":"Split text",{mode:mode+1}],
+  details:()=>["These are the actual pieces and IDs for two example messages using the tokenizer from the test. The preparation step adds a final ID of 2 when there’s room. The leading dot shows a space in the original text.","Tokens can be whole words, parts of words, punctuation or even smaller pieces. Our kitchen messages are examples. They aren’t part of the measured data."]
+},{
+  name:"Two messages",
+  intro:()=>intro("Sequence packing","One row, two messages.","Think of a box as a row. Each message is a sequence of IDs. Packing lets messages share a row. <b>Where does the second one start?</b>"),
+  view:({cut})=>{
+    const tokens=[...oven,...reply].map(([word,id],i)=>`<span class="${i>=cut?"second":""} ${i>=Math.min(cut,6)&&i<Math.max(cut,6)?"error":""}">${id}</span>`).join("");
+    return `<div class="sheet stack"><div class="readout"><b>The oven is hot.</b><b class="green">OK</b></div>
+      <div><div class="ribbon"><div class="tiles">${tokens}</div></div>
+      <div class="groups cut${cut||0}">${cut?`<span style="flex:${cut}">${cut} IDs</span><span style="flex:${8-cut}" class="${cut===6?"":"warn"}">${8-cut}${cut<7?" IDs":""}</span>`:"<span>Eight IDs in one row</span>"}</div></div>
+      <div class="strip">Sequence lengths</div></div>`+
+      row([5,6,7].map(n=>choice("cut",n,`${n} + ${8-n}`,cut)).join(""),true)+
+      feedback(!cut?"Each message ends with a 2. Choose a pair of lengths.":cut===6?"Six plus two keeps both messages intact. Try moving the boundary.":cut===5?"The first end marker moved into the reply. All eight IDs are still here.":"The first message swallowed “OK”. Only its end marker is left.",cut!==undefined && cut!==6);
+  },
+  advance:s=>s.cut!==6&&["Check fit",{cut:6}],
+  details:()=>["The row stores two lists. One holds all the IDs in order. The other gives the length of each sequence in that row. The lengths tell the training software where to reset between messages.","The real packer works in groups of 1,000 documents. It can rearrange whole documents within a group to find a fit. The faster version has to reproduce the original packer’s choices, including the order of its output rows."]
+},{
+  name:"The stopwatch",
+  intro:()=>intro(archiveTitle,"Where should the clock stop?",`Prepare <b>${fmt(output.docs)} web documents</b> for training. Give each version the same text, the same tokenizer and the same 16 CPUs.`),
+  view:({stop})=>route(stop,"What counts as ready?")+row(["Packed","Saved","Reopened"].map((v,i)=>choice("stop",i+1,v,stop)).join(""),true)
+    +feedback(["The Halo competition supplies the test and its stopwatch.","Packed rows are still in memory. Can another program use them yet?","The file is on disk. Can the reader open it?","The kit stops after the first reopen. Training comes later."][stop||0],stop && stop!==3),
+  advance:s=>s.stop!==3&&["Check rule",{stop:3}],
+  details:({stop})=>[oldScope,stop===3?"The measured interval includes setup, reading, encoding, packing, saving the Arrow dataset and reopening it. Process startup and output verification fall outside. This test measures data preparation only.":"A fair race needs the same finish line for each version. CPUs are the general purpose processors in a computer. The kit tests whether preparation produces a dataset the next step can use."]
+},{
+  name:"The long document",
+  intro:()=>intro(archiveTitle,"What about the extra text?","A row holds up to <b>4,096 IDs</b>. The original packer already drops the rest of a long document. Could we avoid making those extra IDs?"),
+  view:({short=0})=>{
+    const strip=Array.from({length:12},(_,i)=>`<span class="${i<8?"":short?"faded":"error"}">${i<8||!short?i+1:"–"}</span>`).join("");
+    return switches("short",short,["Original Halo","Version 3"])+
+      `<div class="sheet stack"><div class="readout"><b>Small example</b><span>8 spaces</span></div>
+      <div class="strip">Full text checked</div>
+      <div class="tiles caps" style="text-align:center; margin:1em 0">${strip}</div>
+      <div class="caplabel"><span>First 8 positions kept</span><span>${short?"Skipped":"Dropped"}</span></div></div>`+
+      feedback(short?"V3 reads the stored text directly and finishes the last piece it needs. It still checks the whole document.":"Here the original path makes 12 IDs. Only the first eight reach the box.");
+  },
+  advance:s=>!s.short && ["Try V3",{short:1}],
+  details:()=>["Version 3, or V3, reads text straight from the Arrow buffers that already hold it. That saves a trip through a separate list of strings. Its fast encoder processes complete text pieces until it has enough IDs.","Cutting raw text at a character count could change the last token. V3 still validates the full document. If a piece straddles the limit, it finishes that piece and keeps just the IDs that fit. The diagram numbers positions, not token values."]
+},{
+  name:"Two routes",
+  intro:()=>intro(archiveTitle,"Can every note take the fast route?","Some text needs special handling. Change the middle note and see which reader takes it."),
+  view:({special=0})=>switches("special",special,["Plain text","Special marker"])+
+    `<div><div class="lineup"><span>A</span><span class="${special?"accent":"ready"}">B · ${special?"[INST]":"Bun"}</span><span>C</span></div>
+    <div class="lanes"><div class="lane ${special?"":"lit"}"><b>Fast reader</b>Common pieces</div><div class="lane alt ${special?"lit":""}"><b>Reference reader</b>Special cases</div></div>
+    <div class="lineup"><span>A</span><span class="${special?"accent":"ready"}">B · ${special?"3":"1066 1384"}</span><span>C</span></div></div>`+
+    feedback(special?"The reference reader handles the whole middle note. B keeps its place.":"The fast reader handles “Bun” directly. Its two pieces keep the same IDs."),
+  advance:s=>!s.special && ["Try marker",{special:1}],
+  details:()=>["The fast reader is a native encoder for a verified tokenizer. It returns an entire document to the reference tokenizer if it sees an added token such as [INST] or encounters a piece outside its coverage.","This diagram shows B before packing. It omits the final end marker so you can see the pieces. The reference result goes back to B’s original position before the group is packed."]
+},{
+  name:"The waiting line",
+  intro:()=>intro(archiveTitle,"The second group finishes first.","Several workers can pack at once. Group A is still busy. B has finished. <b>What can B give up now?</b>"),
+  view:({release=0})=>{
+    const done=release===3, freed=release>=2;
+    const groups=["A","B","C"];
+    return `<div class="rack">${groups.map((g,i)=>`<div class="parcel ${done?"empty":i===1?"done":"work"}"><b>${g}</b>${done?"Done":i===1?freed?"Box held":"Ready":"Working"}</div>`).join("")}</div>
+      <div class="strip">${done?"Saved in order":freed?"B’s work space is free":"Saved so far"}</div>
+      <div class="yard"><div class="lineup">${groups.map(g=>`<span class="${done?"ready":"empty"}">${done?g:"–"}</span>`).join("")}</div></div>`+
+      (freed?row(choice("release",done?0:3,done?"Try again":"Finish A and C",undefined,"fill")):
+        row(choice("release",1,"Send B ahead",release)+choice("release",2,"Free its work space",release),true))+
+      feedback(["The writer must save A, then B, then C.","B would land in A’s spot. The output order would change.","B can release temporary memory. Its packed rows wait safely for A.","The writer saves the groups in order, even when they finish out of order."][release],release===1);
+  },
+  advance:s=>s.release!==3 && (s.release===2?["Finish groups",{release:3}]:["Check",{release:2}]),
+  details:()=>["V3 tracks working memory and finished output separately. A worker can give up its temporary memory as soon as its group finishes. The writer reserves room for the packed result until it writes that group in order.","The queue has a limit. A slow early group cannot cause an unlimited pile of results. An oversized group sends the work through the ordinary preparation path."]
+});
+function scale(max){
+  return `<div class="scale" aria-hidden="true">${[0,max/2,max].map((t,i)=>`<span style="--tick:${i*50}%">${t} s</span>`).join("")}</div>`;
+}
+function bar(label,value,max,style="",digits=2,guess=null){
+  return `<div><div class="barname"><span>${label}</span><b>${value.toFixed(digits)} s</b></div>
+    <div class="bartrack" aria-hidden="true">
+      <div class="barfill ${style}" style="width:${value/max*100}%; --time:${(.22+.58*value/max).toFixed(3)}s"></div>
+      ${guess==null?"":`<div class="frozen" style="--guess:${guess/max*100}%"></div>`}
+    </div></div>`;
+}
+function pairSelector(pair){
+  return `<div class="pairs">${["Median","1","2","3","4"].map((x,i)=>choice("pair",i,x,pair)).join("")}</div>`;
+}
+const estimateLabel = (t)=>`${t.toFixed(1)} s`;
+function predictions(data,isLocal,s){
+  const median=medians(data.pairs);
+  const {pair=0,guess=Math.floor(median[0]/2),reveal=0}=s;
+  const [a,b]=pair?data.pairs[pair-1]:median;
+  const digits=pair?isLocal?2:3:data.precision;
+  if(!reveal) return `<div class="sheet stack">
+      ${bar(data.base,median[0],data.scale,"",data.precision)}
+      <div><label class="betline" for="estimate">Your guess for ${isLocal?"the new setup":"V3"}<output id="seconds" for="estimate">${estimateLabel(guess)}</output></label>
+        <input id="estimate" class="estimate" type="range" min="0" max="${data.scale}" step=".1" value="${guess}" aria-valuetext="${guess} seconds">${scale(data.scale)}</div></div>`
+    +row(choice("reveal",1,"Reveal the times",undefined,"fill"))
+    +feedback(isLocal?"This clock stops after packing in memory.":"The clock includes saving and reopening. Lower is faster.");
+  const caption=pair?`Pair ${pair} · ${pair%2?data.base:data.version} ran first`:"Median of four runs each";
+  const subject=isLocal?"The new setup":"V3";
+  const subtitle=pair?`${subject} finished ${(a-b).toFixed(2)} seconds sooner in this pair.`:
+    `${subject} was faster in all four pairs. ${isLocal?"This is a local result only.":"Open a pair to compare the runs."}`;
+  return pairSelector(pair)+`<div class="sheet bars">
+    <div class="readout"><b>${caption}</b></div>
+    ${bar(data.base,a,data.scale,"run",digits)}
+    ${bar(data.version,b,data.scale,"fast run",digits,pair?null:guess)}
+    ${scale(data.scale)}
+    <div class="readout">${pair?"<span>Seconds</span>":`<b class="rust">┊ Guess ${estimateLabel(guess)}</b>`}${choice("reveal",0,"Try again")}</div>
+    </div>`+feedback(subtitle);
+}
+scene.addEventListener("input",e=>{
+  if(e.target.id!=="estimate") return;
+  const guess=e.target.valueAsNumber;
+  active().guess=guess;
+  active().pair=0;
+  e.target.setAttribute("aria-valuetext",`${guess} seconds`);
+  byId("seconds").value=estimateLabel(guess);
+});
+function predictionScene(data){
+  const isLocal=data===local;
+  return {
+    name:isLocal?"The local prediction":"The first prediction",
+    intro:({reveal})=>intro(isLocal?localTitle:archiveTitle,
+      reveal?isLocal?"The times on this PC":"The archived times":isLocal?"Will the change show up?":"How fast is V3?",
+      reveal?`${isLocal?"V3 and the new setup":"The original Halo code and V3"} took turns going first. Each ran four times after warm-up. <b>Less time wins.</b>`:
+        `${isLocal?"V3":"The original Halo code"} had a median time of <b>${medians(data.pairs)[0].toFixed(data.precision)} seconds</b> across four runs. Predict the time for ${isLocal?"the new setup, including packing":"V3 on the same machine"}.`),
+    view:s=>predictions(data,isLocal,s),
+    advance:s=>!s.reveal&&["Reveal",{reveal:1}],
+    details:({reveal})=>[
+      isLocal?localScope:oldScope,
+      "There was one warm-up per version. For each version, sort the four timed runs and average the two middle times. That gives the median. The bars use elapsed seconds from zero. The dashed mark records your guess.",
+      ...(reveal?[`${data.base} used revision ${data.start}. ${data.version} used ${data.end}. The times below are rounded to milliseconds.`,...timedOrder(data),
+        isLocal?"Each trial used a fresh process. Scheduling and other activity on this PC could vary. Both versions ran extracted functions with Windows compiler adaptations. The full pipeline did not run here.":"The archive used staged inputs. It does not measure a fresh download. The original timestamp for the first archive chunk is missing, so the exact release time check remains open. This is a historical measurement from the competition kit. No competition score follows from these times."]:[])
+    ]
+  };
+}
+function checks(){
+  return `<div class="grid88" role="img" aria-label="All ${output.blocks} ordered blocks matched">${"<span></span>".repeat(output.blocks)}</div>`;
+}
+const totals = () => `<div class="checkrow"><span>Packed rows</span><b>${fmt(output.rows)}</b></div>
+    <div class="checkrow"><span>Token IDs</span><b>${fmt(output.ids)}</b></div>`;
+const digestDetails=`The check covers both lists in every row, in order. It compares a fingerprint of all the IDs and sequence lengths, plus ${output.blocks} fingerprints of blocks of up to 256 rows each. The full SHA-256 digest is ${output.sha}.`;
+scenes.push(predictionScene(archive),{
+  name:"Checking the boxes",
+  intro:()=>intro(archiveTitle,"Did we get the same rows?","Matching totals can hide a mistake. Move one boundary on the kitchen ticket, then inspect the archived checks."),
+  view:({audit=0})=>{
+    const tabs=switches("audit",audit,["Original","Move cut","Archive"]);
+    if(audit===2)return tabs+`<div class="sheet">${totals()}${checks()}<div class="punch">${output.blocks} of ${output.blocks} ordered blocks matched</div></div>`
+      +feedback("Both the IDs and the sequence lengths matched after reopening.");
+    return tabs+`<div class="sheet stack"><div class="barname"><b>Kitchen ticket</b><span>8 IDs</span></div>
+      <div class="ribbon"><div class="tiles">${[...oven,...reply].map(([,id],i)=>`<span class="${i===5&&audit?"error":i>5?"second":""}">${id}</span>`).join("")}</div></div>
+      <div class="checkrow"><span>Same IDs in order</span><b class="green">Yes</b></div>
+      <div class="checkrow"><span>Same lengths</span><b class="${audit?"rust":"green"}">${audit?"No · 5 + 3":"Yes · 6 + 2"}</b></div></div>`
+      +feedback(audit?"The count still looks right. The first message lost its end marker.":"Could an error slip through if we only counted IDs?",audit===1);
+  },
+  advance:({audit=0})=>audit<2&&[audit?"See checks":"Move cut",{audit:audit+1}],
+  details:({audit})=>audit===2?[digestDetails,"All 20 reopens in the archive matched. That includes two comparisons with four timed pairs and two warm-ups apiece. The times in this story are from the comparison with the original Halo software. The other comparison used an intermediate version.","Independent checks also covered the file structure, metadata apart from creation time, and boundaries between sequences. The output checks took place after the preparation clock stopped."]:
+    ["This is the kitchen example. The original lengths are six and two. You can change them to five and three without disturbing a single ID. The archive test needs to catch changes like that as well as differences in the numbers themselves."]
+},{
+  name:"A different test",
+  intro:()=>intro(localTitle,"A different machine, a shorter race.","Now V3 is the starting point. On a Windows PC we ran just part of the code. <b>Where does this clock stop?</b>"),
+  view:({shown=0})=>route(3,"Archived competition kit")+
+    (shown?route(1,"Local experiment"):row(choice("shown",1,"Show the local clock",undefined,"fill")))+
+    feedback(shown?"The local clock stops with packed rows in memory. Compare times only within each test.":"We still start by loading the tokenizer."),
+  advance:s=>!s.shown&&["Compare",{shown:1}],
+  details:({shown})=>shown?[localScope,"Both versions used the same saved sample, ten packing workers and the same genuine tokenizer release. All 11 release files were checked and warmed before timing. The optional alternative tokenizer frontend was absent.","The full output path does not run on this Windows setup. The experiment directly exercised the extracted functions. Its times cannot be combined with the archived result or treated as a competition score."]:
+    ["The first stopwatch used the competition kit. The second is a separate engineering test that asks where V3 spends time. V3 serves as the baseline on this PC."]
+},{
+  name:"Before the first document",
+  intro:()=>intro(localTitle,"Which took longer?","V3 has to set up its tools once. Then it reads, converts and packs 100,000 documents. <b>Pick the bigger job on this PC.</b>"),
+  view:({vote,shown=0})=>{
+    if(!shown)return `<div class="bisect">
+      <button class="choice giant" data-key="vote" data-val="0">${pict("setup")}<b>Set up</b><span class="shout">Once</span><span>Get the tools ready</span></button>
+      <button class="choice giant" data-key="vote" data-val="1">${pict("pack")}<b>Read and pack</b><span class="shout">100,000</span><span>Documents</span></button>
+      </div>`+feedback("The two stages share one stopwatch.");
+    return `<div class="sheet bars"><b>V3 · Median time per stage</b>
+      ${bar("Set up once",medians(local.setup)[0],8,"gold run")}
+      ${bar("Read and pack",medians(local.packing)[0],8,"fast run")}
+      ${scale(8)}</div>`+
+      row(choice("shown",0,"Try again"))+feedback(`${vote===0?"You called it. ":""}V3 spent longer getting ready than processing the entire sample.`);
+  },
+  advance:s=>!s.shown&&["Reveal",{shown:1}],
+  details:({shown})=>["Setup includes loading the tokenizer, compiling the packer and fast reader, and building the tables they need. The next stage reads documents, turns text into IDs and packs the rows.",
+    shown?"Each bar shows the median of that stage across four runs. The median for a full run comes from the full run times. Adding separate stage medians would give a misleading total.":"The experiment timed both stages separately on the same PC. Which one takes longer depends on the system and the amount of data."]
+});
+const lanes = [
+  ["Tokenizer", [0.0000086,1.3320682],[0.000012,0.0223621],"var(--gold)"],
+  ["Copy rules",[1.7152184,2.1288904],[0.0223762,0.022379],"var(--rose)"],
+  ["Packer",[1.3321007,1.6395256],[0.0235766,0.3325517],"var(--sky)"],
+  ["Reference",[2.1289003,2.9799517],[0.3325605,1.3637957],"var(--lilac)"],
+  ["Fast reader",[2.979977,6.1225567],[0.023481,1.7383077],"var(--mint)"]
+];
+function setupTrace(side){
+  const max=7,end=local.setup[0][side];
+  const tracks=lanes.map(lane=>{
+    const [start,stop]=lane[side+1];
+    const label=side && lane===lanes[1]?"Share rules":lane[0];
+    const box=`<div class="slice ${(stop-start)<.03?"tiny":""}" style="background:${lane[3]}; left:${start/max*100}%; width:${(stop-start)/max*100}%"></div>`;
+    return `<span>${label}</span><div class="laneBar" role="img" aria-label="${label} from ${start.toFixed(3)} s to ${stop.toFixed(3)} s">${box}</div>`;
+  }).join("");
+  return `<div class="sheet stack"><div class="barname"><span>Pair 1 · Setup</span><b>${end.toFixed(2)} s</b></div>
+    <div class="trace" style="--end:${end/max*100}%">${tracks}<span></span>${scale(max)}</div></div>`;
+}
+const writeup=`<a class="link" href="WRITEUP.md" target="_blank" rel="noopener">Read the writeup ↗</a>`;
+const ruleFiles="Before the clock started, the test checked all 11 genuine files from the pinned release. Within the timed setup the new code read four files once each. It checked the two configurations and the tokenizer against known fingerprints, and kept the readable chat template in case it had to replay the work.";
+const ruleChecks="The shortcut also checks software versions and looks for overrides or another installed reader that could select a different vocabulary. If these conditions fail, the ordinary loader chooses the tokenizer. This check is separate from sending a single unusual document to the reference reader.";
+const kitchenBox=()=>`<div class="finish">${tray([...batch(6,"roll"),...batch(2,"swirl")],"Six rolls and two swirls in one box")}</div>`;
+scenes.push({
+  name:"One copy of the rules",
+  intro:()=>intro(localTitle,"Can two readers share one copy?","Both readers need the same tokenizer. V3 loads it, then writes its rules back into text for the readers to use."),
+  view:({files=0})=>{
+    const old=`<div class="chain"><span>${pict("setup")}Load rules</span>${icon("arrow")}<span>${pict("save")}Write a copy</span>${icon("arrow")}<span>${pict("open")}Build readers</span></div>`;
+    const shared=`<div><div class="bundle ${files===2?"denied":""}">${pict("setup")}${files===1?"One verified copy":"A file has changed"}</div>${files===1?
+      `<div class="fork"></div><div class="tools"><div class="bundle">${pict("open")}Fast reader</div><div class="bundle">${pict("setup")}Reference reader</div></div>`:
+      `<div class="tools single"><div class="bundle">${pict("open")}Use the ordinary loader</div></div>`}</div>`;
+    return switches("files",files,["V3","New setup","Change a file"])+(files===0?old:shared)+
+      feedback(["Each reader has to unpack that copy of the rules.","The test checked 11 release files. During setup, four files are read once and the readers share the tokenizer.","If the expected files don’t match, the shortcut stays off."][files],files===2);
+  },
+  advance:s=>!s.files&&["Share rules",{files:1}],
+  details:({files})=>files?[ruleFiles,ruleChecks,"The tokenizer file already contains the vocabulary and the rules for joining pieces. The new fast reader builds its lookup tables directly from those bytes. The reference reader builds its own private copy from the same bytes."]:["V3 uses the standard loading process to build a live tokenizer, then exports its internal rules as text in memory. The fast reader takes apart that text to build tables. The reference reader loads the same text into a separate tokenizer."]
+},{
+  name:"The order of the rules",
+  intro:()=>intro(localTitle,"How do you split “Bun”?","The tokenizer can join neighboring pieces. The earlier rule in its list wins. <b>Which pair joins first?</b>"),
+  view:({join=0})=>{
+    const symbols=join===0?"<span>B</span><span>u</span><span>n</span>":join===1?'<span class="wrong">Bu</span><span>n</span>':'<span>B</span><span class="joined">un</span>';
+    return `<div class="letters">${symbols}</div><div class="strip">Priority in the actual rule list</div>
+      <div class="merges">${choice("join",1,"<b>B + u</b><span>Rule 6,976</span>",join)}${choice("join",2,"<b>u + n</b><span>Rule 165</span>",join)}</div>`+
+      feedback(["The faster setup must keep the original priorities.","“Bu” is possible, but another rule comes earlier. Try again.","“un” wins. The result is B and un, with IDs 1066 and 1384."][join],join===1);
+  },
+  advance:s=>s.join!==2&&["Join pair",{join:2}],
+  details:({join})=>["The tokenizer uses byte pair encoding. For this word the three starting pieces are single letters. The rule numbers here start at one. Some different pairs can produce the same word, so the order of the rules matters.",
+    join===2?"The fast reader now looks up the left piece, the right piece and the joined result directly in the verified byte tables. It keeps each pair’s original priority. The final IDs match the reference tokenizer for “Bun”.":"A rule further down the list can still be valid for another word. The first matching rule takes priority when two pairs compete for a letter."]
+},{
+  name:"Overlapping work",
+  intro:()=>intro(localTitle,"Can both jobs start together?","The packer fills rows. The fast reader turns text into IDs. They each need some setup. Watch when their bars start."),
+  view:({overlap=0})=>switches("overlap",overlap,["V3","New setup"])+setupTrace(overlap)
+    +feedback(overlap?`Work overlaps. Across all four runs, median setup fell from ${medians(local.setup)[0].toFixed(2)} to ${medians(local.setup)[1].toFixed(2)} seconds.`:"In this V3 run, work on the fast reader waited for the other tools."),
+  advance:s=>!s.overlap&&["Overlap",{overlap:1}],
+  details:({overlap})=>["This timeline uses the first timed pair on the Windows PC. Each bar starts at the measured time since setup began. Dotted lines mark the end. Very short steps appear as a tick. The bars show selected operations, so small gaps are normal.",
+    overlap?`The packer and fast reader can now compile at the same time. Setup also builds character tables more efficiently, keeps the original join priorities and shares the verified tokenizer bytes. The setup median across all four runs changed from ${medians(local.setup)[0].toFixed(2)} to ${medians(local.setup)[1].toFixed(2)} seconds.`:"The old path prepared the packer first. V3 then rebuilt the reference tokenizer before starting the fast reader.",
+    "Some tasks run at the same time. Adding the bar lengths would double count parts of setup. The comparison measures all changes together, so it cannot tell us the separate savings from each one."]
+},predictionScene(local),{
+  name:"Checking the local result",
+  intro:()=>intro(localTitle,"Did the new reader miss anything?",`Check the ${fmt(output.docs)} documents, the resulting rows and the cases that needed the reference reader.`),
+  view:({verify=0})=>{
+    const tabs=switches("verify",verify,["Output","Order","Fallback"]);
+    if(verify===1)return tabs+`<div class="sheet"><div class="readout"><b>Ordered blocks</b><b class="green">${output.blocks} / ${output.blocks}</b></div>${checks()}<div class="punch">Every block matched</div></div>`+
+      feedback("The check covered the token IDs and the lengths of the messages in every row.");
+    if(verify===2)return tabs+`<div class="sheet stack"><b>Documents sent to the reference reader</b>
+      <div class="checkrow"><span>V3</span><b>${local.fallback[0]}</b></div>
+      <div class="checkrow"><span>New setup</span><b>${local.fallback[1]}</b></div>
+      <div class="punch">Same final IDs and lengths</div></div>`+
+      feedback("The route changed for some documents. The saved fingerprints still matched.");
+    return tabs+`<div class="sheet stack"><div class="barname"><b>In memory</b><span class="green">Both versions</span></div>
+      <div class="checkrow"><span>Input documents</span><b>${fmt(output.docs)}</b></div>${totals()}<div class="punch">All four pairs matched</div></div>`+
+      feedback("Counts agree. Check the order too.");
+  },
+  advance:({verify=0})=>verify<2&&[verify?"See routes":"Check order",{verify:verify+1}],
+  details:({verify})=>[digestDetails,"All eight timed trials and both warm-ups matched. The test also checked the document order, 100 groups, positive sequence lengths and row boundaries. These checks cover packed rows in memory only.",
+    ...(verify===2?["The previous fast reader sent a document to the reference reader if the entire document exceeded a byte limit. The new version checks the pieces it needs and can cover more long documents. Special markers and unsupported pieces still have a reference route."]:[])]
+},{
+  name:"What the test shows",
+  intro:()=>intro(localTitle,"What can we tell a friend?","Choose a claim that the measurements support."),
+  view:({claim=0})=>{
+    const claims=["The whole training run got faster.","On this PC, setup through packing got faster.","We can multiply the gains from both tests."];
+    return `<div class="stack">${claims.map((x,i)=>choice("claim",i+1,x,claim)).join("")}</div>`+
+      feedback(["Check the start, the finish and the machine.","The clock stopped before training began. We didn’t measure that.","Right. We measured the same work on one PC with matching rows.","The machines and finish lines changed. Those gains don’t combine."][claim],claim!==0&&claim!==2);
+  },
+  advance:s=>s.claim!==2&&["Check claim",{claim:2}],
+  details:()=>["The archived competition kit compared stock Halo with V3, through saving and reopening. The Windows test compared V3 with a new setup on a shorter section of the work. Neither timed training.","The new setup would need its own full comparison under the competition conditions to establish that result. No official result for it is claimed."]
+},{
+  name:"Back at the bakery",
+  intro:()=>intro("One more order","What would you speed up?","Imagine a label printer. It takes eight minutes to get ready, then one minute per box. You can halve just one of those times."),
+  view:({size=0,fix=0})=>{
+    const n=size?20:2, ready=fix===1?4:8, print=fix===2?n/2:n;
+    const notes=fix?`${ready+print} minutes in all. You saved ${8+n-ready-print}${8+n-ready-print===1?" minute":" minutes"}. ${size?"Try the smaller order.":"Try the larger order."}`:`${ready+print} minutes in all. Which change saves more time?`;
+    const labels=Array.from({length:20},(_,i)=>`<span class="${i<n?"":"blank"}">${i<n?icon("sun"):""}</span>`).join("");
+    return switches("size",size,["2 boxes","20 boxes"])+`<div class="labels" role="img" aria-label="${n} labels to print">${labels}</div>`+
+      `<div class="bakes"><div>Get ready</div><span>${ready} min</span><div>Print labels</div><span>${print} min</span></div>`+
+      row(choice("fix",1,"Faster setup",fix)+choice("fix",2,"Faster printing",fix),true)+feedback(notes);
+  },
+  advance:s=>!s.fix&&["Try one",{fix:1}],
+  details:()=>["These are invented bakery times for a thought experiment. Only the order size changes. Cutting setup in half saves four minutes at either size. Faster printing saves half a minute per box. The two options tie at eight boxes.","Before optimizing, count the work that happens once and the work that repeats. Compare them on the actual job size."]
+},{
+  name:"A habit to keep",
+  intro:()=>intro("The morning batch","Time the work before page one.","A job can spend more time getting ready than doing the work you see. Measure both, then check every part of the output that matters."),
+  view:()=>kitchenBox()+`<div class="last">${icon("sun")}Same orders. Same contents.</div><div class="big">What happens once in your work?</div>${writeup}`,
+  details:()=>["Choose a real job. Start the clock before setup. Mark where the first item begins and where the result becomes usable. Change one thing, repeat the comparison in both orders and check the output.","Here the archived test covered a complete preparation through reopen. The new setup has a separate local result through packing only. Neither result measures the speed of training."]
+});
+// Chapters
+const pad = n=>String(n).padStart(2,"0");
+const active = ()=>saved[current]??={};
+function update(){
+  const item=scenes[current], s=active();
+  const next=item.advance?.(s);
+  document.querySelector("#next span").textContent=next?next[0]:current===scenes.length-1?"Restart":"Next";
+  byId("back").disabled=!current;
+  document.querySelector(".count").textContent=`${pad(current+1)} / ${scenes.length}`;
+  document.querySelector(".track").innerHTML=scenes.map((_,i)=>`<i class="${i===current?"now":i<current?"past":""}"></i>`).join("");
+}
+function redraw(jump=false){
+  const item=scenes[current], s=active();
+  const focus=scene.contains(document.activeElement)?document.activeElement.dataset:{};
+  scene.dataset.scene=current+1;
+  scene.innerHTML=item.intro(s)+`<div class="stage${jump?" new":""}">${item.view(s)}</div>`;
+  update();
+  byId("status").textContent=jump?"":scene.querySelector(".feedback")?.textContent||"";
+  if(jump){
+    scene.querySelector("h1").focus({preventScroll:true});
+    window.scrollTo(0,0);
+  }else if(focus.key){
+    const same=scene.querySelector(`[data-key="${focus.key}"][data-val="${focus.val}"]`);
+    (same||scene.querySelector("button")||scene.querySelector("h1")).focus({preventScroll:true});
+  }
+}
+function show(index){
+  if(index<0||index>=scenes.length) return;
+  current=index;
+  redraw(true);
+}
+function restart(){
+  saved.length=0;
+  byId("menu").close();
+  show(0);
+}
+function advance(){
+  const next=scenes[current].advance?.(active());
+  if(next){
+    Object.assign(active(),next[1]);
+    redraw();
+  }else if(current===scenes.length-1) restart();
+  else show(current+1);
+}
+scene.addEventListener("click",event=>{
+  const button=event.target.closest("[data-key]");
+  if(!button) return;
+  active()[button.dataset.key]=Number(button.dataset.val);
+  if(button.dataset.key==="vote") active().shown=1;
+  if(button.dataset.key==="reveal") active().pair=0;
+  redraw();
+});
+byId("next").onclick=advance;
+byId("back").onclick=()=>show(current-1);
+byId("reset").onclick=()=>{saved[current]={}; redraw();};
+byId("restart").onclick=restart;
+byId("browse").onclick=()=>{
+  byId("jumps").innerHTML=scenes.map((item,i)=>`<button class="jump" data-pos="${i}" ${i===current?'aria-current="step"':""}><b>${pad(i+1)}</b>${item.name}</button>`).join("");
+  byId("menu").showModal();
+  byId("jumps").querySelector("[aria-current]").focus();
+};
+byId("jumps").onclick=event=>{
+  const button=event.target.closest(".jump");
+  if(button){
+    byId("menu").close();
+    show(Number(button.dataset.pos));
+  }
+};
+byId("details-toggle").onclick=()=>{
+  const item=scenes[current];
+  byId("detail-title").textContent=item.name;
+  byId("notes").innerHTML=item.details(active()).map(p=>`<p>${p}</p>`).join("")+(current>=9?writeup:"");
+  byId("details").showModal();
+};
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+document.addEventListener("keydown",event=>{
+  if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||document.querySelector("dialog[open]")) return;
+  const key=event.key;
+  if(event.target.matches("input")&&["ArrowRight","ArrowLeft","Home","End","PageUp","PageDown"].includes(key))return;
+  if(key===" "&&event.target.closest("button,a,input")) return;
+  const actions={ArrowRight:advance,PageDown:advance," ":advance,ArrowLeft:()=>show(current-1),PageUp:()=>show(current-1),
+    Home:()=>show(0),End:()=>show(scenes.length-1),d:()=>byId("details-toggle").click(),n:()=>byId("details-toggle").click(),
+    m:()=>byId("browse").click(),r:()=>byId("reset").click()};
+  if(Object.hasOwn(actions,key)){
+    event.preventDefault();
+    if(!event.repeat)actions[key]();
+  }
+});
+let touch;
+scene.addEventListener("touchstart",e=>{touch=e.touches.length===1&&!e.target.closest("button,input,a")?e.touches[0]:null;},{passive:true});
+scene.addEventListener("touchcancel",()=>{touch=null;});
+scene.addEventListener("touchend",e=>{
+  if(!touch)return;
+  const x=e.changedTouches[0].clientX-touch.clientX, y=e.changedTouches[0].clientY-touch.clientY;
+  touch=null;
+  if(Math.abs(x)>62&&Math.abs(x)>Math.abs(y)*1.6) x<0?advance():show(current-1);
+},{passive:true});
+redraw();
+</script>
+</body>
+</html>
