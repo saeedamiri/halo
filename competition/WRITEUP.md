@@ -2,19 +2,23 @@
 
 Before Mistral Small 4 can train on a page of text, Halo turns the text into token IDs and packs the IDs into rows. Each row has space for up to 4,096 tokens. Halo keeps track of where every document ends, so two documents can share a row and still be treated separately during training.
 
-## Do less work on each document
+## What changed in the timings
 
-The earlier optimization reads text directly from Arrow, the column format used by the dataset. On supported input, it checks the whole document and converts only the prefix that can make it into a packed row. Documents outside that path's exact coverage go to the reference tokenizer in their original positions. Packing workers free their scratch space when a group finishes. The writer holds completed groups in order until they can be written.
+Preparing 100,000 FineWeb-Edu documents took about 29 seconds on stock Halo and 2.3 seconds on the optimized version, about 13 times as many documents per second. Those are median times on 16 pinned Linux CPU cores. The clock stops when Halo first reopens the saved dataset. Both versions produced the same token IDs and document boundaries in the same order. [Kit report and output checks](evidence/cpu16/README.md#paired-runs)
 
-On the reference kit's fixed sample of 100,000 FineWeb-Edu documents, stock Halo took about **22.6 seconds** and the earlier V3 revision took about **4.8 seconds**. Those are median preparation times on 16 pinned CPUs, through the first reopening of the published Arrow dataset. The reopened rows had identical token IDs and document boundaries. [Archived stock comparison](comparison.json)
+With the inputs already on disk, the whole launch took about 45 seconds on stock and 19 seconds on the optimized version. Separate clean-checkout commands starting with empty caches took about 72 and 46 seconds, or about 36% less time with downloads and data setup included. [Cold setup and timings](REPRODUCE.md#single-arm-command)
 
-## Spend less time getting ready
+## Where Halo saves time
 
-The earlier version also spent time getting the tokenizer ready. The follow-up reads the verified release files once for setup. It shares the same tokenizer bytes between the fast encoder and the reference backend, and gets the encoder and packer ready in parallel. Raw text needs no chat formatting, so Halo keeps the release's chat template for a replay of the ordinary path. If an installed frontend could choose a different vocabulary, Halo lets the ordinary loader make that choice.
+Halo reads documents directly from Arrow, the table format used for the text. It checks each full document and turns the part that can fit in a row into token IDs. Documents outside the fast encoder's coverage use the usual tokenizer in their original positions. Workers free their temporary space after each group, and the writer saves the groups in order.
 
-In a separate Windows CPU test, the earlier V3 code took about **12 seconds** and the follow-up took about **5.6 seconds**. The test ran from tokenizer setup to packed rows in memory. Both versions used the same 100,000 documents and all 11 genuine files from the pinned release. The follow-up was faster in all four alternating pairs. Every run matched the ordered token IDs and document boundaries.
+Halo reads the tokenizer files once for setup. The fast encoder and its fallback share those bytes while Halo prepares the encoder and packer in parallel. It keeps the release's chat template for replay. If an installed tokenizer frontend could choose a different vocabulary, Halo uses the ordinary loader.
 
-The Windows test ran extracted functions with tokenizer imports completed in advance. The optional tokenizer frontend was absent. The test ended before Arrow publication. The newer revision still needs a matched reference-kit run. Training time remains unmeasured. [Reproduction and timing boundaries](REPRODUCE.md)
+## Which versions ran
+
+The Linux comparison measured stock `f08583f6` and optimized `499804ec`. The latter shares its Halo runtime and data tests with implementation commit `67b67afd`. The draft also includes documentation and demo changes. A judged result on a different tree needs organizer confirmation or a matched run on that tree. The kit checks passed. The original hosted release stayed withheld because the job exceeded a separate local scheduling limit. Training-step time, full training time and a competition score remain pending. [Source revisions and release status](evidence/cpu16/README.md)
+
+The earlier V3 archive measured stock and V3 at about 23 and 4.8 seconds through saved output. A separate Windows test compared V3 with the follow-up and saved about 53%, from 12 to 5.6 seconds. That Windows clock covered tokenizer setup through packed rows in memory. Both arms used the same inputs and pre-imported tokenizer classes. [Earlier V3 comparison](comparison.json) · [Windows diagnostic](REPRODUCE.md#windows-diagnostic)
 
 ## Materials
 
@@ -23,6 +27,6 @@ The Windows test ran extracted functions with tokenizer imports completed in adv
 
 ## Platforms used
 
-Hugging Face Hub supplied the dataset and tokenizer files. Hugging Face Jobs hosted the two historical CPU comparisons. The follow-up ran locally on Windows.
+Hugging Face Hub supplied the dataset and tokenizer files. Hugging Face Jobs hosted the Linux CPU comparisons. The V3-to-follow-up diagnostic ran locally on Windows.
 
 Team lead: @saeedamiri

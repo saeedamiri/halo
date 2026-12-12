@@ -2,9 +2,46 @@
 
 ## Single-arm command
 
-Run the command in [Submission](SUBMISSION.md#how-to-reproduce) separately in clean checkouts at the stock commit below and the revision you want to measure. For the newer implementation, the Windows diagnostic used `67b67afd9173800c35715a7c8f483cba39a60efd`. Start each arm with a distinct empty `REF_ROOT` and `HF_HOME` on mounted scratch outside the checkout. Use the same idle node and 16 pinned CPUs. Record the full command duration including the public downloads and data build, and compare the `batch_digests_sha256` values on the two `REFERENCE_RESULT` lines. The clean-checkout runs and cold duration are pending. For a new paired reference result, use the same staged input on both arms and retain the kit report for that exact revision. [Pinned benchmark rules](https://github.com/whitecircle/halo/blob/e29d6fc1fda512c1cdfdeb8ee79fccf36c4992d9/README.md#measuring-an-optimization)
+Run each arm in a clean checkout with LF line endings. The historical cold runs used stock `f08583f65e4bb927f0f3d61d6d16daaa01ef7824` and optimized `499804eca971ccec29532cdd633bdd1c8c6f6b79`. You need the retained neutral source repository to check out that exact optimized commit. Its Halo code and data tests match `67b67afd9173800c35715a7c8f483cba39a60efd`. For a final-tree measurement, use the exact final commit as the optimized arm.
 
-## Historical paired comparisons
+Use the Linux amd64 Halo Blackwell 1.3.0 image at `public.ecr.aws/whitecircle/halo@sha256:828187917641e74394a435d907de31fb69a8d3d579dc8cf974fc009e16f4040c`. On the same idle node, choose 16 logical CPUs from distinct guest-visible cores and use `taskset -c <cpu-list> bash` inside the image. From the root of each checkout, set `MOUNTED_SCRATCH` to a mounted volume outside the checkout with at least 32 GiB free. Run this setup again for the second arm so its directories start empty.
+
+```bash
+set -e
+cold_scratch=$(mktemp -d "${MOUNTED_SCRATCH:?}/mistral-cold.XXXXXXXX")
+export REF_ROOT="$cold_scratch/data" HF_HOME="$cold_scratch/hub"
+export HF_DATASETS_CACHE="$cold_scratch/datasets" XDG_CACHE_HOME="$cold_scratch/cache"
+unset HF_HUB_CACHE HUGGINGFACE_HUB_CACHE HF_HUB_OFFLINE HF_DATASETS_OFFLINE TRANSFORMERS_OFFLINE
+```
+
+Time the full command, including the public downloads and data build. The row sets 16 workers.
+
+```bash
+env -u OMP_NUM_THREADS -u RAYON_NUM_THREADS HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HF_HUB_DISABLE_XET=1 CUDA_VISIBLE_DEVICES= TOKENIZERS_PARALLELISM=false python -B scripts/benchmarks/reference/compare.py measure mistral-small-4-data-processing-cpu16
+```
+
+Compare `batch_digests_sha256` on the two `REFERENCE_RESULT` lines and keep both `measure.json` files from `$REF_ROOT/measure/mistral-small-4-data-processing-cpu16/sample/`. The two historical commands finished in about 72 and 46 seconds and produced the same digest, `d3ff5e013d17733f17fa7857e9d5b786303d4af0665f0ace9ef23801cd9d92ae`. [Historical cold records](evidence/cpu16/cold.json)
+
+## Paired CPU16 comparison
+
+The measured source and stock used the same reference kit and pinned row config. Set `SCRATCH` to a fresh mounted directory outside the checkout. [Stage the sample and tokenizer files](#stage-the-inputs), then copy the sample and its SHA-256 sidecar into `$SCRATCH/paired/data/samples/`. Run the following in the measured checkout with the staged Hub cache on the same node. Retain the kit's per-launch outputs and logs.
+
+```bash
+unset OMP_NUM_THREADS RAYON_NUM_THREADS
+export HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HF_HUB_DISABLE_XET=1 CUDA_VISIBLE_DEVICES=
+export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+export HALO_DATASET_NUM_PROC=16 TOKENIZERS_PARALLELISM=false
+python -B scripts/benchmarks/reference/compare.py run mistral-small-4-data-processing-cpu16 \
+  --base f08583f65e4bb927f0f3d61d6d16daaa01ef7824 --repeats 3 --timeout 120 \
+  --root "$SCRATCH/paired" --out "$SCRATCH/results"
+python -B scripts/benchmarks/reference/compare.py report "$SCRATCH/results"
+```
+
+The historical report passed `inputs`, `batch_digests`, `cold_launches` and `whole_launch`. Here `cold_launches` checks the warm-up against the timed launches from the paired run. Reopen the saved rows and compare the 88 blocks of ordered `input_ids` and `seq_lengths` to the launch recordings. Both revisions produced 22,345 packed rows and 91,192,682 token IDs. [Kit report and readback receipts](evidence/cpu16/README.md#paired-runs)
+
+The original hosted release stayed withheld after the separate local scheduling limit was exceeded. The archived results apply to the historical measured source. A judged result on a different tree awaits organizer confirmation or a matched run. [Archive and release status](evidence/cpu16/README.md#archive-and-release) · [Pinned benchmark rules](https://github.com/whitecircle/halo/blob/e29d6fc1fda512c1cdfdeb8ee79fccf36c4992d9/README.md#measuring-an-optimization)
+
+## Earlier paired comparisons
 
 | Arm | Commit |
 | --- | --- |
@@ -34,7 +71,7 @@ checkout_lf "$CHECKOUT_ROOT/v3" "$v3"
 test "$(git -C "$CHECKOUT_ROOT/v3" rev-parse 'HEAD^{tree}')" = 9dd4fb740379effcff389517598be2c300511f04
 ```
 
-The historical runs used the Linux amd64 Halo Blackwell 1.3.0 image at `public.ecr.aws/whitecircle/halo@sha256:828187917641e74394a435d907de31fb69a8d3d579dc8cf974fc009e16f4040c`. Use a shell pinned with `taskset -c <cpu-list> bash` inside the image. Pick 16 logical CPUs from distinct guest-visible sibling groups, with an effective quota of at least 16 CPUs. Set `SCRATCH` to a new directory on a mounted volume outside the checkout with at least 32 GiB free. Record CPU topology, quota, runtime and compiler versions. Confirm that `halo.__file__` resolves inside the V3 checkout.
+The earlier runs used the image and CPU placement described under [Single-arm command](#single-arm-command). Set `SCRATCH` to a new directory on a mounted volume outside the checkout with at least 32 GiB free. Record CPU topology, quota, runtime and compiler versions. Confirm that `halo.__file__` resolves inside the V3 checkout.
 
 For the paired runs, start the image from the V3 checkout and run the following block at its root before staging any inputs. The kit hashes files and symlink targets from the mounted checkout and its own `git archive` export of each base. Tree IDs and a clean Git status can match even when a Windows checkout has CRLF files. This preflight uses the same byte comparison, including the row config, helper modules and package files. It stops on the first base with a mismatch. If it fails, create a fresh LF checkout and repeat the check.
 
@@ -62,9 +99,11 @@ for phase, base in (("stock", stock), ("incremental", incremental)):
 PY
 ```
 
-The row reads the first 100,000 ordered `id,text` rows of `sample/10BT/000_00000.parquet`, with ordered text SHA-256 `387c4828c71b4461d730216b73216f3bd748445a3dada02bd49e5a1d554933c5`. It appends EOS and packs to 4,096 tokens with best-fit decreasing. The kit pins the dataset and tokenizer; stage only tokenizer and config assets. [Pinned dataset](https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu/tree/87f09149ef4734204d70ed1d046ddc9ca3f2b8f9/sample/10BT), [pinned tokenizer](https://huggingface.co/mistralai/Mistral-Small-4-119B-2603/tree/a11f36bebf709121056b1dbcc943d1c6afbe494d), [row config](../scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml)
+### Stage the inputs
 
-Continue in the same shell after the byte comparison passes.
+The row reads the first 100,000 ordered `id,text` rows of `sample/10BT/000_00000.parquet`, with ordered text SHA-256 `387c4828c71b4461d730216b73216f3bd748445a3dada02bd49e5a1d554933c5`. It appends EOS and packs to 4,096 tokens with best-fit decreasing. The kit pins the dataset and tokenizer. Stage the tokenizer and config files, and let the kit build the dataset sample. [Pinned dataset](https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu/tree/87f09149ef4734204d70ed1d046ddc9ca3f2b8f9/sample/10BT) · [Pinned tokenizer](https://huggingface.co/mistralai/Mistral-Small-4-119B-2603/tree/a11f36bebf709121056b1dbcc943d1c6afbe494d) · [Row config](../scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml)
+
+Run the staging block in the checkout for the comparison you are repeating.
 
 ```bash
 set -e
@@ -72,7 +111,7 @@ export PYTHONPATH="$PWD" HF_HOME="$SCRATCH/hf"
 export HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HF_HUB_DISABLE_XET=1 CUDA_VISIBLE_DEVICES=
 unset HF_HUB_OFFLINE HF_DATASETS_OFFLINE TRANSFORMERS_OFFLINE
 kit=scripts/benchmarks/reference/compare.py
-sample=HuggingFaceFW--fineweb-edu-87f09149ef47-100000.parquet
+row=mistral-small-4-data-processing-cpu16
 python -B "$kit" data "$row" --root "$SCRATCH/staging"
 python -B - <<'PY'
 from huggingface_hub import snapshot_download
@@ -89,6 +128,12 @@ print(snapshot_download(
 ))
 PY
 chmod -R a-w "$HF_HOME"
+```
+
+For the [paired CPU16 comparison](#paired-cpu16-comparison), copy the sample and its sidecar from `$SCRATCH/staging/data/samples/` into the paired root. To repeat the two earlier comparisons, continue in the same shell after the earlier byte comparison passes.
+
+```bash
+sample=HuggingFaceFW--fineweb-edu-87f09149ef47-100000.parquet
 for phase in stock incremental
 do
   sample_dir="$SCRATCH/$phase/root/data/samples"
@@ -141,4 +186,4 @@ Use fresh processes and fresh compiler outputs for each launch. Import `AutoToke
 
 Setup medians were 6.5786 s and 1.6558 s. The stream medians were 4.8687 s and 3.9414 s. Each interval has its own median. The follow-up loaded each of the four setup files once during the clock and passed the same tokenizer bytes to state resolution, the fallback backend and native table construction. Both compilers ran during overlapping spans.
 
-All ten launches matched 22,345 packed rows, 91,192,682 token IDs, 100,000 document segments, the full ordered digest and the 88 blocks in the readback section above. The Windows run used in-memory output. The ordinary Windows publication gate rejected admission, and the optional tokenizer frontend was absent. Its guard was exercised separately by simulating availability. This diagnostic leaves publication, metadata generation, Arrow reopening, the complete kit clock and training time for the newer revision unmeasured.
+All ten launches matched 22,345 packed rows, 91,192,682 token IDs, 100,000 document segments, the full ordered digest and the 88 blocks in the readback section above. The Windows run used in-memory output and ended before metadata generation, Arrow publication and reopening. The Windows publication gate rejected admission, and the optional tokenizer frontend was absent. A separate check simulated frontend availability. The Windows medians show about 53% less time against V3 over this in-memory interval.

@@ -10,7 +10,7 @@ The newer revision reads the verified tokenizer files once and passes the same b
 
 ## Measurement status
 
-The archived stock comparison measured the earlier V3 revision on the pinned FineWeb-Edu sample. Its output check compared ordered token IDs and document boundaries after reopening the Arrow artifacts. The newer revision has a separate Windows CPU diagnostic from tokenizer setup to in-memory packing. It matched the archived ordered output. A matched reference-kit measurement of the newer revision is pending, so the manifest result is empty. [Archived comparison](comparison.json) · [Results and how the work fits together](WRITEUP.md)
+The historical CPU comparison measured stock `f08583f6` against `499804ec` on the pinned FineWeb-Edu sample. The kit checks passed, and both versions produced the same ordered token IDs and document boundaries. The measured source shares its runtime and data-test trees with implementation commit `67b67afd`. The judged result awaits organizer confirmation or a matched run on the final source tree. The original hosted release remains withheld under a separate local scheduling rule. [Results and method](WRITEUP.md) · [Historical evidence](evidence/cpu16/README.md)
 
 ## How to reproduce
 
@@ -18,7 +18,7 @@ The archived stock comparison measured the earlier V3 revision on the pinned Fin
 env -u OMP_NUM_THREADS -u RAYON_NUM_THREADS HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HF_HUB_DISABLE_XET=1 CUDA_VISIBLE_DEVICES= TOKENIZERS_PARALLELISM=false python -B scripts/benchmarks/reference/compare.py measure mistral-small-4-data-processing-cpu16
 ```
 
-Run inside the public Halo image. The clean-checkout run on each side and the duration from an empty scratch root and Hub cache are pending. [Pinned revisions, scratch setup and output checks](REPRODUCE.md)
+The command completed in clean checkouts of both historical revisions inside the public Halo image. Each run used an empty scratch root and Hub cache. The manifest's judged duration remains pending with the judged result. [Pinned revisions, scratch setup and output checks](REPRODUCE.md)
 
 ## What it builds on
 
@@ -26,7 +26,7 @@ The work uses Halo's reference row, the public FineWeb-Edu sample and the Mistra
 
 ## Platforms used
 
-Hugging Face Hub supplied the dataset and tokenizer files. Hugging Face Jobs hosted the historical CPU comparisons. The follow-up ran locally on Windows. The team lead is @saeedamiri.
+Hugging Face Hub supplied the dataset and tokenizer files. Hugging Face Jobs hosted the Linux CPU comparisons. An earlier diagnostic ran locally on Windows. The team lead is @saeedamiri.
 
 ## Acknowledgment
 

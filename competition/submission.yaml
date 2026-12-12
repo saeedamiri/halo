@@ -159,17 +159,18 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # a "Platforms used" section.
 artifacts:          # paths with logs, traces or profiles
   - "competition/comparison.json"
+  - "competition/evidence/cpu16"
 agents: []
 notes: >-
-  competition/comparison.json preserves the reference-kit comparison for the earlier V3 revision
-  d46b1232b144af93e441bc01a5accf9164e34c78. A separate Windows diagnostic checked the extracted functions at
-  67b67afd9173800c35715a7c8f483cba39a60efd with the genuine release and matched the archived ordered packed output
-  in memory. competition/REPRODUCE.md records the revisions and measurement boundaries.
+  competition/evidence/cpu16 preserves a historical reference-kit result and two clean-checkout cold runs
+  for stock f08583f65e4bb927f0f3d61d6d16daaa01ef7824 and measured source 499804eca971ccec29532cdd633bdd1c8c6f6b79.
+  The measured source shares the halo and tests/cpu/data trees with implementation commit 67b67afd9173800c35715a7c8f483cba39a60efd.
+  competition/comparison.json preserves the earlier V3 reference-kit comparison.
 limitations: >-
-  A matched reference-kit report for the newer revision, the clean-checkout run and cold duration remain pending.
-  The earlier report used staged inputs and retained no first provider chunk timestamp for the exact release-clock
-  check. The Windows diagnostic ended before Arrow publication and ran without the optional tokenizer frontend.
-  End-to-end training speed and official scoring remain unmeasured.
+  The judged result and cold duration fields await organizer confirmation that the historical measurement applies
+  to the final source tree or a matched run of that tree. The historical CPU kit checks passed.
+  A separate local scheduling limit kept the original hosted release withheld.
+  Training-step time, end-to-end training time and competition scoring remain unmeasured.
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
