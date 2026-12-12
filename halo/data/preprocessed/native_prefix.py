@@ -4,6 +4,7 @@ import ctypes
 import hashlib
 import json
 import logging
+import re
 import shutil
 import subprocess
 import sys
@@ -21,7 +22,7 @@ from halo.data.preprocessed import packed_text
 
 logger = logging.getLogger(__name__)
 
-_PROPERTIES = (r"[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]", r"[\p{Ll}\p{Lm}\p{Lo}\p{M}]", r"\p{L}", r"\p{N}", r"\s")
+_PROPERTIES = (r"\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}", r"\p{Ll}\p{Lm}\p{Lo}\p{M}", r"\p{L}", r"\p{N}", r"\s")
 _SCALAR_LIMIT = 0x110000
 _CLASSES_SHA256 = "746f46b08f67d5e197fd565cd49a850b0122c478bf68164432ee1a8eefafe2f2"
 _BYTE_VISIBLE = tuple(range(33, 127)) + tuple(range(161, 173)) + tuple(range(174, 256))
@@ -29,53 +30,57 @@ _ID_LIMIT = np.iinfo(np.int32).max
 
 
 def _build_classes() -> np.ndarray:
-    """Paint each live regex property independently in bounded scalar blocks."""
+    """Keep the live regex engine's matching scalars as indices, including overlapping classes."""
     flags = np.zeros(_SCALAR_LIMIT, dtype=np.uint8)
-    for index, pattern in enumerate(_PROPERTIES):
-        painter = normalizers.Replace(Regex(pattern), "\0")
-        if normalizers.Replace(Regex(pattern), "X").normalize_str("\0") == "X":
-            flags[0] |= 1 << index
-        for start, stop in ((1, 0xD800), (0xE000, _SCALAR_LIMIT)):
-            for left in range(start, stop, 32_768):
-                right = min(left + 32_768, stop)
-                source = "".join(map(chr, range(left, right)))
-                painted = np.frombuffer(painter.normalize_str(source).encode("utf-32-le"), dtype="<u4")
-                if len(painted) != right - left:
-                    raise ValueError("Pinned regex property did not preserve scalar positions")
-                flags[left:right] |= (painted == 0).astype(np.uint8) << index
+    relevant = normalizers.Replace(Regex(r"[^\p{L}\p{N}\p{M}\s]+"), "")
+    keep = [normalizers.Replace(Regex(f"[^{pattern}]+"), "") for pattern in _PROPERTIES]
+    for start, stop in ((0, 0xD800), (0xE000, _SCALAR_LIMIT)):
+        for left in range(start, stop, 16_384):
+            scalars = np.arange(left, min(left + 16_384, stop), dtype="<u4")
+            source = relevant.normalize_str(scalars.tobytes().decode("utf-32-le"))
+            if source:
+                for bit, select in enumerate(keep):
+                    indices = np.frombuffer(select.normalize_str(source).encode("utf-32-le"), dtype="<u4")
+                    flags[indices] |= 1 << bit
     return flags
 
 
-def _byte_symbols() -> dict[int, str]:
+def _byte_alphabet() -> np.ndarray:
     known = {value: chr(value) for value in _BYTE_VISIBLE}
     for index, value in enumerate(value for value in range(256) if value not in known):
         known[value] = chr(256 + index)
     if set(known.values()) != set(pre_tokenizers.ByteLevel.alphabet()):
         raise ValueError("Unexpected ByteLevel alphabet")
-    return known
+    alphabet = np.full(512, -1, dtype=np.int16)
+    for byte, symbol in known.items():
+        alphabet[ord(symbol)] = byte
+    return alphabet
 
 
-def _tables(state: str) -> tuple[bytes, np.ndarray, np.ndarray, np.ndarray, bytes]:
-    spec = json.loads(state)
-    model = spec["model"]
-    vocab = model["vocab"]
-    symbols = _byte_symbols()
-    decode = str.maketrans({symbol: chr(byte) for byte, symbol in symbols.items()})
-    raw_words = bytearray()
-    entries = []
-    for word, token in vocab.items():
-        raw = word.translate(decode).encode("latin-1")
-        entries.append((len(raw_words), len(raw), token))
-        raw_words.extend(raw)
-    ranks = [(vocab[left], vocab[right], vocab[left + right]) for left, right in model["merges"]]
-    byte_ids = [vocab[symbols[byte]] for byte in range(256)]
-    literals = b"\0".join(item["content"].encode() for item in spec["added_tokens"]) + b"\0"
-    return (
-        bytes(raw_words),
-        np.asarray(entries, np.uint32),
-        np.asarray(ranks, np.uint32),
-        np.asarray(byte_ids, np.uint32),
+def _tables(library: ctypes.CDLL, flags: np.ndarray, state: bytes) -> int | None:
+    """Locate the ordered tables in a fingerprinted ByteLevel snapshot."""
+    additions = re.search(rb'"added_tokens"\s*:\s*(\[.*?\])\s*,\s*"normalizer"', state, re.DOTALL)
+    vocab = re.search(rb'"vocab"\s*:\s*{', state)
+    merges = re.search(rb'}\s*,\s*"merges"\s*:\s*\[', state)
+    if not additions or not vocab or not merges:
+        raise ValueError("Unexpected layout in the pinned tokenizer")
+    literals = b"".join(item["content"].encode() + b"\0" for item in json.loads(additions[1]))
+    last_id = state.rindex(b":", vocab.end(), merges.start())
+    word_count = int(state[last_id + 1 : merges.start()]) + 1
+    # Distinct pairs can produce the same word. Brackets inside strings only increase this upper bound.
+    rank_limit = state.count(b"[", merges.end())
+    alphabet = _byte_alphabet()
+    return library.create_encoder(
+        flags.ctypes.data,
+        alphabet.ctypes.data,
+        state,
+        len(state),
+        vocab.end(),
+        merges.end(),
+        word_count,
+        rank_limit,
         literals,
+        len(literals),
     )
 
 
@@ -99,7 +104,7 @@ def _bind(path: Path, compiler: str) -> ctypes.CDLL:
     )
     lib = ctypes.CDLL(str(library))
     ptr, u32, size, boolean = ctypes.c_void_p, ctypes.c_uint32, ctypes.c_size_t, ctypes.c_bool
-    lib.create_encoder.argtypes = [ptr, ptr, ctypes.c_char_p, ptr, u32, ptr, u32, ctypes.c_char_p, u32]
+    lib.create_encoder.argtypes = [ptr, ptr, ctypes.c_char_p, size, size, size, u32, u32, ctypes.c_char_p, u32]
     lib.create_encoder.restype = ptr
     lib.release_encoder.argtypes = [ptr]
     lib.release_encoder.restype = None
@@ -111,10 +116,10 @@ def _bind(path: Path, compiler: str) -> ctypes.CDLL:
 class NativePrefixEncoder:
     """Own the immutable plan and create independent output buffers per call."""
 
-    def __init__(self, library: ctypes.CDLL, handle: int, flags: np.ndarray, words: bytes):
+    def __init__(self, library: ctypes.CDLL, handle: int, flags: np.ndarray):
         self._library = library
         self._handle = handle
-        self._plan_buffers = flags, words  # The C plan borrows these for every encoding call.
+        self._flags = flags  # The C plan borrows the Unicode table for every encoding call.
 
     def _encode_arrow(self, text: pa.Array, width: int, eos: int | None) -> tuple[pa.ListArray, np.ndarray] | None:
         large = pa.types.is_large_string(text.type)
@@ -209,23 +214,12 @@ def native_prefix_encoder(verified_state: str, scratch: Path) -> Iterator[Native
             logger.warning("The regex Unicode table changed, using the reference prefix encoder")
             yield None
             return
-        words, entries, ranks, byte_ids, literals = _tables(verified_state)
-        handle = library.create_encoder(
-            flags.ctypes.data,
-            byte_ids.ctypes.data,
-            words,
-            entries.ctypes.data,
-            len(entries),
-            ranks.ctypes.data,
-            len(ranks),
-            literals,
-            len(literals),
-        )
+        handle = _tables(library, flags, verified_state.encode())
         if not handle:
+            logger.warning("Native BPE table construction failed, using the reference prefix encoder")
             yield None
             return
-        del entries, ranks, byte_ids, literals
         try:
-            yield NativePrefixEncoder(library, handle, flags, words)
+            yield NativePrefixEncoder(library, handle, flags)
         finally:
             library.release_encoder(handle)

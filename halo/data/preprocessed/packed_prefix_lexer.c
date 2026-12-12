@@ -14,7 +14,8 @@ typedef struct { uint64_t pair; uint32_t id, rank_plus_one; } Merge;
 typedef struct { uint32_t next[256]; bool end; } Trie;
 
 typedef struct {
-    const uint8_t *classes, *words;
+    const uint8_t *classes;
+    uint8_t *words;
     Exact *exact;
     Merge *merges;
     Trie *literals;
@@ -185,6 +186,7 @@ static unsigned merge(const Encoder *encoder, const uint8_t *p, unsigned size, u
 
 EXPORT void release_encoder(Encoder *encoder) {
     if (encoder) {
+        free(encoder->words);
         free(encoder->exact);
         free(encoder->merges);
         free(encoder->literals);
@@ -198,37 +200,107 @@ static size_t capacity(size_t count) {
     return size;
 }
 
-EXPORT Encoder *create_encoder(const uint8_t *classes, const uint32_t *bytes,
-                               const uint8_t *words, const uint32_t *entries, uint32_t word_count,
-                               const uint32_t *ranks, uint32_t rank_count,
+/* Only the two fingerprinted serializations reach this reader. The ByteLevel alphabet
+   has no controls, and the snapshots escape only quotes and backslashes. */
+typedef struct { const uint8_t *p, *end; const int16_t *alphabet; } Table;
+
+static bool consume(Table *table, uint8_t expected) {
+    while (table->p < table->end && (*table->p == ' ' || *table->p == '\n' ||
+                                     *table->p == '\r' || *table->p == '\t')) ++table->p;
+    if (table->p == table->end || *table->p != expected) return false;
+    ++table->p;
+    return true;
+}
+
+static bool read_bytes(Table *table, uint8_t *out, size_t limit, uint32_t *size) {
+    if (!consume(table, '"')) return false;
+    uint32_t n = 0;
+    while (table->p < table->end && *table->p != '"') {
+        if (*table->p == '\\') {
+            ++table->p;
+            if (table->p == table->end || (*table->p != '"' && *table->p != '\\')) return false;
+        }
+        uint32_t code;
+        unsigned width = scalar(table->p, table->end, &code);
+        if (!width || code >= 512 || table->alphabet[code] < 0 || n >= limit) return false;
+        out[n++] = (uint8_t)table->alphabet[code];
+        table->p += width;
+    }
+    *size = n;
+    return n && consume(table, '"');
+}
+
+static uint32_t lookup(const Encoder *encoder, const uint8_t *p, uint32_t size) {
+    return encoder->exact[exact_slot(encoder, p, size, hash_word(p, size))].id_plus_one;
+}
+
+static bool read_words(Encoder *encoder, Table table, uint32_t count) {
+    size_t limit = table.end - table.p;
+    uint32_t offset = 0;
+    for (uint32_t id = 0; id < count; ++id) {
+        uint32_t size;
+        uint8_t *word = encoder->words + offset;
+        if (!read_bytes(&table, word, limit - offset, &size) || !consume(&table, ':')) return false;
+        while (table.p < table.end && *table.p == ' ') ++table.p;
+        const uint8_t *start = table.p;
+        uint32_t value = 0;
+        while (table.p < table.end && *table.p >= '0' && *table.p <= '9') {
+            value = value * 10 + (*table.p++ - '0');
+            if (value >= count) return false;
+        }
+        if (table.p == start || value != id || !consume(&table, id + 1 == count ? '}' : ',')) return false;
+        uint64_t hash = hash_word(word, size);
+        Exact *entry = encoder->exact + exact_slot(encoder, word, size, hash);
+        if (entry->id_plus_one) return false;
+        *entry = (Exact){hash, offset, size, id + 1};
+        offset += size;
+    }
+    for (unsigned i = 0; i < 256; ++i) {
+        uint8_t byte = (uint8_t)i;
+        uint32_t id = lookup(encoder, &byte, 1);
+        if (!id) return false;
+        encoder->bytes[i] = id - 1;
+    }
+    return true;
+}
+
+static bool read_merges(Encoder *encoder, Table table, uint32_t limit) {
+    uint8_t word[256];
+    for (uint32_t rank = 0; rank < limit; ++rank) {
+        uint32_t a, b;
+        if (!consume(&table, '[') || !read_bytes(&table, word, sizeof(word), &a) || !consume(&table, ',') ||
+            !read_bytes(&table, word + a, sizeof(word) - a, &b) || !consume(&table, ']')) return false;
+        uint32_t left = lookup(encoder, word, a), right = lookup(encoder, word + a, b);
+        uint32_t joined = lookup(encoder, word, a + b);
+        if (!left || !right || !joined) return false;
+        uint64_t key = pair_key(left - 1, right - 1);
+        Merge *entry = encoder->merges + merge_slot(encoder, key);
+        if (entry->rank_plus_one) return false;
+        *entry = (Merge){key, joined - 1, rank + 1};
+        if (!consume(&table, ',')) return consume(&table, ']');
+    }
+    return false;
+}
+
+EXPORT Encoder *create_encoder(const uint8_t *classes, const int16_t *alphabet, const uint8_t *snapshot,
+                               size_t size, size_t vocab, size_t merges, uint32_t word_count, uint32_t rank_limit,
                                const uint8_t *literals, uint32_t literal_bytes) {
-    if (!word_count || word_count > (1 << 20) || !rank_count || rank_count > (1 << 20) ||
+    if (vocab >= merges || merges >= size || size > UINT32_MAX ||
+        !word_count || word_count > (1 << 20) || !rank_limit || rank_limit > (1 << 20) ||
         !literal_bytes || literal_bytes > (1 << 16)) return NULL;
     Encoder *encoder = calloc(1, sizeof(*encoder));
     if (!encoder) return NULL;
     encoder->classes = classes;
-    encoder->words = words;
+    encoder->words = malloc(merges - vocab);
     encoder->exact_mask = capacity(word_count) - 1;
-    encoder->merge_mask = capacity(rank_count) - 1;
+    encoder->merge_mask = capacity(rank_limit) - 1;
     encoder->exact = calloc(encoder->exact_mask + 1, sizeof(*encoder->exact));
     encoder->merges = calloc(encoder->merge_mask + 1, sizeof(*encoder->merges));
     encoder->literals = calloc(literal_bytes + 1, sizeof(*encoder->literals));
-    if (!encoder->exact || !encoder->merges || !encoder->literals) goto fail;
-    memcpy(encoder->bytes, bytes, sizeof(encoder->bytes));
-    for (uint32_t i = 0; i < word_count; ++i) {
-        const uint32_t *entry = entries + 3 * i;
-        uint64_t hash = hash_word(words + entry[0], entry[1]);
-        size_t slot = exact_slot(encoder, words + entry[0], entry[1], hash);
-        if (encoder->exact[slot].id_plus_one) goto fail;
-        encoder->exact[slot] = (Exact){hash, entry[0], entry[1], entry[2] + 1};
-    }
-    for (uint32_t i = 0; i < rank_count; ++i) {
-        const uint32_t *entry = ranks + 3 * i;
-        uint64_t key = pair_key(entry[0], entry[1]);
-        size_t slot = merge_slot(encoder, key);
-        if (encoder->merges[slot].rank_plus_one) goto fail;
-        encoder->merges[slot] = (Merge){key, entry[2], i + 1};
-    }
+    if (!encoder->words || !encoder->exact || !encoder->merges || !encoder->literals) goto fail;
+    Table words = {snapshot + vocab, snapshot + merges, alphabet};
+    Table ranks = {snapshot + merges, snapshot + size, alphabet};
+    if (!read_words(encoder, words, word_count) || !read_merges(encoder, ranks, rank_limit)) goto fail;
     uint32_t used = 0, node = 0;
     for (uint32_t i = 0; i < literal_bytes; ++i) {
         if (!literals[i]) {
@@ -260,8 +332,7 @@ static int encode_row(const Encoder *encoder, const uint8_t *p, size_t size, uin
         const uint8_t *end = piece(encoder, &scan, p);
         if (end <= p || !scan.fuel) return LONG;
         uint32_t size = (uint32_t)(end - p), completed[MAX_PIECE];
-        uint64_t hash = hash_word(p, size);
-        uint32_t hit = encoder->exact[exact_slot(encoder, p, size, hash)].id_plus_one;
+        uint32_t hit = lookup(encoder, p, size);
         if (hit) {
             tokens[length++] = hit - 1;
         } else {
