@@ -92,8 +92,10 @@ Arrow stream through the dataset reader before publishing. Rejected documents ch
 so those inputs go through the ordinary loader and packer. Without a supported compiler the stream uses Arrow BFD.
 For a verified fast tokenizer, the bake caps the BFD input with right truncation on a private backend.
 For a local ByteLevel tokenizer, it checks the runtime versions and the digests of `config.json`,
-`tokenizer_config.json` and `tokenizer.json`. With no overrides, the native encoder and the private backend
-read the same snapshot. The encoder validates the full document and resolves each complete BPE piece up to the
+`tokenizer_config.json` and `tokenizer.json`. Raw text bypasses rendering, so the bake keeps a readable UTF-8
+`chat_template.jinja` for replay. If an installed frontend can select `tekken.json` instead, the ordinary
+loader chooses the tokenizer. With no overrides, the native encoder and the private backend read the same
+snapshot. The encoder validates the full document and resolves each complete BPE piece up to the
 cap. Documents with added tokens or unsupported pieces go to the private backend. If the stream fails, the
 ordinary bake reloads the frontend from the same files.
 With native BFD and a verified tokenizer the stream releases working memory as groups finish and holds packed output until its ordered

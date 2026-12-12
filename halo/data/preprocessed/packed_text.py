@@ -49,8 +49,11 @@ def load_local_packed_tokenizer(model_path: str) -> LocalPackedTokenizer | None:
     if tokenizers.__version__ != "0.23.1" or transformers.__version__ != "5.24.1":
         return None
     directory = Path(model_path)
-    overrides = ("added_tokens.json", "special_tokens_map.json", "chat_template.jinja", "additional_chat_templates")
+    overrides = ("added_tokens.json", "special_tokens_map.json", "additional_chat_templates")
     if any(os.path.lexists(directory / name) for name in overrides):
+        return None
+    # With the optional native frontend installed, AutoTokenizer can select this vocabulary instead.
+    if os.path.lexists(directory / "tekken.json") and transformers.utils.is_mistral_common_available():
         return None
     files = {}
     try:
@@ -62,7 +65,16 @@ def load_local_packed_tokenizer(model_path: str) -> LocalPackedTokenizer | None:
             if hashlib.sha256(data).hexdigest() != digest:
                 return None
             files[name] = data
-    except OSError:
+        # The frontend reads the template as UTF-8 even for raw text. Preserve it for ordinary replay.
+        template = directory / "chat_template.jinja"
+        if os.path.lexists(template):
+            if not template.is_file():
+                return None
+            data = template.read_bytes()
+            if not data.decode("utf-8"):
+                return None
+            files[template.name] = data
+    except (OSError, UnicodeDecodeError):
         return None
     return LocalPackedTokenizer(files.pop("tokenizer.json"), tuple(files.items()))
 

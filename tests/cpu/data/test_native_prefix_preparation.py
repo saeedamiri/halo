@@ -249,8 +249,34 @@ def test_local_snapshot_requires_unmodified_files_and_frontend(local_bundle, tmp
     assert packed_text.load_local_packed_tokenizer(str(model)) is None
 
 
+def test_local_snapshot_accepts_raw_text_template_only_with_the_verified_backend(local_bundle, tmp_path, monkeypatch):
+    tokenizer, model = local_bundle
+    template = model / "chat_template.jinja"
+    template.write_bytes(b"{{ messages | length }}\r\n")
+    (model / "tekken.json").write_bytes(b"{}")
+    monkeypatch.setattr(packed_text.transformers.utils, "is_mistral_common_available", lambda: False)
+    snapshot = packed_text.load_local_packed_tokenizer(str(model))
+    assert snapshot is not None
+    replay = tmp_path / "replay"
+    replay.mkdir()
+    snapshot.save_snapshot(replay)
+    assert (replay / template.name).read_bytes() == template.read_bytes()
+    stock = PreTrainedTokenizerFast.from_pretrained(replay)
+    assert stock.chat_template == template.read_text(encoding="utf-8")
+    assert stock.backend_tokenizer.to_str() == tokenizer.backend_tokenizer.to_str()
+    with monkeypatch.context() as patch:
+        patch.setattr(packed_text.transformers.utils, "is_mistral_common_available", lambda: True)
+        assert packed_text.load_local_packed_tokenizer(str(model)) is None
+    template.write_bytes(b"\xff")
+    assert packed_text.load_local_packed_tokenizer(str(model)) is None
+    template.unlink()
+    template.mkdir()
+    assert packed_text.load_local_packed_tokenizer(str(model)) is None
+
+
 def test_local_snapshot_loads_one_backend_and_replays_its_original_files(local_bundle, tmp_path, monkeypatch):
     tokenizer, model = local_bundle
+    (model / "chat_template.jinja").write_text("{{ messages }}", encoding="utf-8")
     source, output = tmp_path / "source.parquet", tmp_path / "output"
     config = PreprocessingConfig(
         model_name_or_path=str(model), mode="text", pack_sequences=True, num_proc=2, max_length=32
@@ -274,7 +300,9 @@ def test_local_snapshot_loads_one_backend_and_replays_its_original_files(local_b
 
     def load(options):
         loads.append(options.model_name_or_path)
-        return stock(options)
+        restored = stock(options)
+        assert restored.chat_template == "{{ messages }}"
+        return restored
 
     monkeypatch.setattr(streaming_parquet, "build_packed_prefix_backend", build)
     monkeypatch.setattr(prepare_dataset_tool, "load_tokenizer", load)
@@ -285,6 +313,7 @@ def test_local_snapshot_loads_one_backend_and_replays_its_original_files(local_b
 
     def reject_publication(*_, **__):
         (model / "tokenizer.json").write_bytes(b"{}")
+        (model / "chat_template.jinja").write_bytes(b"\xff")
         raise PackedArrowPublicationError("Reject the unpublished stream")
 
     monkeypatch.setattr(prepare_dataset_tool, "finish_preprocessed_dataset", reject_publication)
