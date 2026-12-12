@@ -1,0 +1,2 @@
+official-report.txt -text whitespace=-blank-at-eof
+*.json text eol=lf
