@@ -7,7 +7,9 @@ import logging
 import os
 import shutil
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from accelerate import PartialState
 from datasets import Dataset, DatasetDict
@@ -22,8 +24,9 @@ from halo.data.conversation import TEMPLATE_COLUMN_KNOBS
 from halo.data.pipeline.coordinated_map import dataset_num_proc_override, ensure_cache_dir, scratch_dataset_maps
 from halo.data.preprocessed.metadata import PreprocessedDatasetMetadata, PreprocessingConfig
 from halo.data.preprocessed.packed_arrow import PackedArrowPublicationError, verify_packed_train
+from halo.data.preprocessed.packed_text import LocalPackedTokenizer
 from halo.data.preprocessed.preparation import finish_preprocessed_dataset, preprocess_dataset
-from halo.data.preprocessed.streaming_parquet import stream_packed_parquet
+from halo.data.preprocessed.streaming_parquet import load_stream_tokenizer, stream_packed_parquet
 from halo.data.render_columns import reject_missing_render_column
 from halo.data.sources.loading import load_dataset_from_source, split_train_test
 from halo.data.sources.paths import EVAL_SPLIT_NAMES, METADATA_FILE, parse_dataset_destination, parse_s3_uri
@@ -360,8 +363,13 @@ def run_dataset_preparation(args: PrepareDatasetArguments, config: Preprocessing
         packed = None
         replay = False
         try:
-            tokenizer_or_processor = load_vlm_processor(config) if config.is_vlm else load_tokenizer(config)
-            if output_type == "local" and config.pack_sequences and args.test_size is None:
+            stream = output_type == "local" and config.pack_sequences and args.test_size is None
+            tokenizer_or_processor = load_stream_tokenizer(args.input, config) if stream else None
+            if tokenizer_or_processor is None:
+                tokenizer_or_processor = load_vlm_processor(config) if config.is_vlm else load_tokenizer(config)
+            else:
+                logger.info("Using verified local tokenizer files for packed Parquet")
+            if stream:
                 packed = stream_packed_parquet(args.input, tokenizer_or_processor, config, staged, scratch)
             if packed is not None:
                 try:
@@ -377,6 +385,11 @@ def run_dataset_preparation(args: PrepareDatasetArguments, config: Preprocessing
                 else:
                     _log_prepared_dataset(metadata, is_vlm=False)
             if packed is None:
+                if isinstance(tokenizer_or_processor, LocalPackedTokenizer):
+                    # The source directory may have changed since streaming began. Replay from the same files.
+                    with TemporaryDirectory(prefix="packed-tokenizer-") as directory:
+                        tokenizer_or_processor.save_snapshot(Path(directory))
+                        tokenizer_or_processor = load_tokenizer(replace(config, model_name_or_path=directory))
                 dataset = load_input_dataset(args)
                 require_declared_columns(dataset, config, args.input)
                 bake(dataset, tokenizer_or_processor, config, staged, scratch, verify_packed=replay)

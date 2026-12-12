@@ -192,14 +192,11 @@ class NativePrefixEncoder:
 
 
 @contextmanager
-def native_prefix_encoder(verified_state: str, scratch: Path) -> Iterator[NativePrefixEncoder | None]:
+def native_prefix_encoder(verified_state: str | bytes, scratch: Path) -> Iterator[NativePrefixEncoder | None]:
     """Keep the optional compiler output and plan alive for the admitted packed backend."""
     compiler = shutil.which("cc") if sys.platform == "linux" and sys.byteorder == "little" else None
-    if (
-        compiler is None
-        or tokenizers.__version__ != "0.23.1"
-        or hashlib.sha256(verified_state.encode()).hexdigest() != packed_text._PACKED_BACKEND_SHA256
-    ):
+    snapshot = verified_state.encode() if isinstance(verified_state, str) else verified_state
+    if compiler is None or tokenizers.__version__ != "0.23.1" or not packed_text.is_packed_snapshot(snapshot):
         yield None
         return
     with TemporaryDirectory(prefix="prefix-lexer-", dir=scratch) as temporary:
@@ -214,7 +211,7 @@ def native_prefix_encoder(verified_state: str, scratch: Path) -> Iterator[Native
             logger.warning("The regex Unicode table changed, using the reference prefix encoder")
             yield None
             return
-        handle = _tables(library, flags, verified_state.encode())
+        handle = _tables(library, flags, snapshot)
         if not handle:
             logger.warning("Native BPE table construction failed, using the reference prefix encoder")
             yield None

@@ -26,8 +26,13 @@ from halo.data.preprocessed.native_bfd import NativeBFDResultError, native_bfd_l
 from halo.data.preprocessed.native_prefix import NativePrefixEncoder, native_prefix_encoder
 from halo.data.preprocessed.packed_arrow import supports_packed_arrow_publication
 from halo.data.preprocessed.packed_queue import publish_packed_groups
-from halo.data.preprocessed.packed_text import build_packed_prefix_backend, resolve_packed_backend_state
-from halo.data.preprocessed.tokenization import supports_text_batch_config
+from halo.data.preprocessed.packed_text import (
+    LocalPackedTokenizer,
+    build_packed_prefix_backend,
+    load_local_packed_tokenizer,
+    resolve_packed_backend_state,
+)
+from halo.data.preprocessed.tokenization import supports_text_batch_config, supports_text_batch_options
 from halo.data.sources.paths import data_file_builder, parse_dataset_source
 from halo.data.vlm_detection import VLM_IMAGE_COLUMNS
 from halo.hardware import available_cpu_count
@@ -72,6 +77,13 @@ def _resolve_source(source: str, config: PreprocessingConfig) -> tuple[Path, int
     if kind != "local" or data_file_builder(key) != "parquet" or glob.has_magic(key) or not path.is_file():
         return None
     return path, workers
+
+
+def load_stream_tokenizer(source: str, config: PreprocessingConfig) -> LocalPackedTokenizer | None:
+    """Use a local snapshot only for a stream without frontend overrides or custom code."""
+    if config.trust_remote_code or not supports_text_batch_options(config) or _resolve_source(source, config) is None:
+        return None
+    return load_local_packed_tokenizer(config.model_name_or_path)
 
 
 def _text_groups(reader: pq.ParquetFile, field: str) -> Iterator[pa.Array]:
@@ -197,11 +209,20 @@ def _write_stream(
 
 
 def stream_packed_parquet(
-    source: str, tokenizer: PreTrainedTokenizer, config: PreprocessingConfig, staged: str, scratch: str
+    source: str,
+    tokenizer: PreTrainedTokenizer | LocalPackedTokenizer,
+    config: PreprocessingConfig,
+    staged: str,
+    scratch: str,
 ) -> Dataset | None:
     """Build the unpublished packed train stream or return control to the stock dataset loader."""
     resolved = _resolve_source(source, config)
-    if resolved is None or not supports_text_batch_config(config, tokenizer):
+    if resolved is None:
+        return None
+    if isinstance(tokenizer, LocalPackedTokenizer):
+        if config.trust_remote_code or not supports_text_batch_options(config):
+            return None
+    elif not supports_text_batch_config(config, tokenizer):
         return None
     path, workers = resolved
     folder = Path(staged) / "train"
@@ -224,19 +245,23 @@ def stream_packed_parquet(
             folder.mkdir(parents=True)
             shutil.rmtree(scratch, ignore_errors=True)
             Path(scratch).mkdir(parents=True, exist_ok=True)
-            with native_bfd_library(Path(scratch)) as library, ExitStack() as stack:
+            with ExitStack() as packer, ExitStack() as prefix:
                 backend_state = resolve_packed_backend_state(tokenizer)
-                bounded_admission = backend_state is not None and library is not None
-                packed_backend = (
-                    build_packed_prefix_backend(backend_state, config.max_length)
-                    if backend_state is not None
-                    else None
-                )
-                native_encoder = (
-                    stack.enter_context(native_prefix_encoder(backend_state, Path(scratch)))
-                    if bounded_admission
-                    else None
-                )
+                # Launch both compilers before the tokenizer binding takes the interpreter lock.
+                with ThreadPoolExecutor(max_workers=1) as setup:
+                    native = None
+                    if backend_state is not None:
+                        native = setup.submit(
+                            prefix.enter_context, native_prefix_encoder(backend_state, Path(scratch))
+                        )
+                    library = packer.enter_context(native_bfd_library(Path(scratch)))
+                    packed_backend = None
+                    if backend_state is not None:
+                        packed_backend = build_packed_prefix_backend(backend_state, config.max_length)
+                    native_encoder = native.result() if native is not None else None
+                bounded_admission = packed_backend is not None and library is not None
+                if not bounded_admission:
+                    native_encoder = None
                 del backend_state
                 if native_encoder is not None:
                     logger.info("Using native prefix encoding for packed Parquet")

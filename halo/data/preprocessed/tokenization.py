@@ -236,16 +236,20 @@ def _bake_labels(
     )
 
 
-def supports_text_batch_config(config: PreprocessingConfig, tokenizer: PreTrainedTokenizer) -> bool:
-    """The exact backend path handles stock HF raw text with no frontend token overrides."""
+def supports_text_batch_options(config: PreprocessingConfig) -> bool:
+    """Direct raw text encoding requires the default frontend options."""
     return (
         config.mode == "text"
         and not config.is_vlm
         and config.tokenizer_backend == "hf"
         and not any((config.pad_token, config.eos_token, config.bos_token, config.chat_template))
         and get_global_world_size() == 1
-        and supports_text_batch_encoding(tokenizer)
     )
+
+
+def supports_text_batch_config(config: PreprocessingConfig, tokenizer: PreTrainedTokenizer) -> bool:
+    """The exact backend path handles stock HF raw text with no frontend token overrides."""
+    return supports_text_batch_options(config) and supports_text_batch_encoding(tokenizer)
 
 
 def _supports_text_batch_map(dataset: Dataset, config: PreprocessingConfig) -> bool:

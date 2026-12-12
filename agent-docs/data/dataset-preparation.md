@@ -90,10 +90,14 @@ Arrow. The backend still applies the tokenizer's own normalization and literal s
 An unsharded local BFD bake can stream a compatible Parquet file in 1,000-document groups and validate its
 Arrow stream through the dataset reader before publishing. Rejected documents change pack group boundaries,
 so those inputs go through the ordinary loader and packer. Without a supported compiler the stream uses Arrow BFD.
-For a verified fast tokenizer, the bake sets right truncation on a private backend copy and passes each complete
-document to it. This caps the stored BFD input while keeping the shared tokenizer available for uncapped encoding.
-With native BFD and a verified byte-preserving tokenizer, the stream releases working memory as groups finish and
-holds packed output until its ordered write. Oversized groups use the ordinary bake.
+For a verified fast tokenizer, the bake caps the BFD input with right truncation on a private backend.
+For a local ByteLevel tokenizer, it checks the runtime versions and the digests of `config.json`,
+`tokenizer_config.json` and `tokenizer.json`. With no overrides, the native encoder and the private backend
+read the same snapshot. The encoder validates the full document and resolves each complete BPE piece up to the
+cap. Documents with added tokens or unsupported pieces go to the private backend. If the stream fails, the
+ordinary bake reloads the frontend from the same files.
+With native BFD and a verified tokenizer the stream releases working memory as groups finish and holds packed output until its ordered
+write. Oversized groups use the ordinary bake.
 
 With `--train_on_completions_only` the completion-only `labels` are baked into the saved dataset under the span policy the artifact's own runtime collator applies (`mask_batch_to_completion_spans`): marker tokens trained, each turn's terminator bounded by the next marker start and the next turn of another role, and a span restarting after a block the template writes into the model's own turn (Gemma 4's tool reply, [Collators](collators.md#eos-pad-and-the-response-template)).
 

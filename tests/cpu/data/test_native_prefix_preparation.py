@@ -1,5 +1,7 @@
 import hashlib
 import logging
+import shutil
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from pathlib import Path
@@ -16,8 +18,9 @@ from trl.data_utils import _pack_bfd
 from halo.checkpoint.atomic import PUBLISH_STAGING_SUFFIX
 from halo.data.collators.packing import DataCollatorWithPacking
 from halo.data.pipeline.text_rows import encode_text_ids
-from halo.data.preprocessed import native_prefix, packed_text, streaming_parquet
+from halo.data.preprocessed import native_prefix, packed_text, prepare_dataset_tool, streaming_parquet
 from halo.data.preprocessed.metadata import PreprocessingConfig
+from halo.data.preprocessed.packed_arrow import PackedArrowPublicationError
 from halo.data.preprocessed.prepare_dataset_tool import (
     PrepareDatasetArguments,
     bake_scratch_path,
@@ -203,6 +206,119 @@ def test_changed_backend_is_ineligible(pinned_model, tmp_path):
     assert tokenizer.backend_tokenizer.to_str() != state
     with native_prefix.native_prefix_encoder(tokenizer.backend_tokenizer.to_str(), tmp_path) as encoder:
         assert encoder is None
+
+
+@pytest.fixture
+def local_bundle(pinned_model, monkeypatch):
+    tokenizer, _, model = pinned_model
+    files = tuple(
+        (name, hashlib.sha256((model / name).read_bytes()).hexdigest())
+        for name in ("config.json", "tokenizer_config.json", "tokenizer.json")
+    )
+    monkeypatch.setattr(packed_text, "_LOCAL_FILES", files)
+    monkeypatch.setattr(packed_text, "_TOKENIZER_SHA256", files[-1][1])
+    monkeypatch.setattr(packed_text, "_PACKED_EOS_TOKEN_ID", tokenizer.eos_token_id)
+    assert packed_text.load_local_packed_tokenizer(str(model)) is not None
+    return tokenizer, model
+
+
+def test_local_snapshot_requires_unmodified_files_and_frontend(local_bundle, tmp_path, monkeypatch):
+    _, model = local_bundle
+    for name in ("config.json", "tokenizer_config.json", "tokenizer.json"):
+        path = model / name
+        original = path.read_bytes()
+        path.write_bytes(original + b" ")
+        assert packed_text.load_local_packed_tokenizer(str(model)) is None
+        path.write_bytes(original)
+    for name in ("added_tokens.json", "special_tokens_map.json", "chat_template.jinja", "additional_chat_templates"):
+        path = model / name
+        path.touch()
+        assert packed_text.load_local_packed_tokenizer(str(model)) is None
+        path.unlink()
+    source = tmp_path / "source.parquet"
+    pq.write_table(pa.table({"text": ["a"]}), source)
+    config = PreprocessingConfig(
+        model_name_or_path=str(model), mode="text", pack_sequences=True, num_proc=2, max_length=32
+    )
+    assert streaming_parquet.load_stream_tokenizer(str(source), config) is not None
+    for option in ("eos_token", "pad_token", "bos_token", "chat_template", "trust_remote_code"):
+        with monkeypatch.context() as patch:
+            patch.setattr(config, option, True if option == "trust_remote_code" else "override")
+            assert streaming_parquet.load_stream_tokenizer(str(source), config) is None
+    monkeypatch.setattr(packed_text.tokenizers, "__version__", "unknown")
+    assert packed_text.load_local_packed_tokenizer(str(model)) is None
+
+
+def test_local_snapshot_loads_one_backend_and_replays_its_original_files(local_bundle, tmp_path, monkeypatch):
+    tokenizer, model = local_bundle
+    source, output = tmp_path / "source.parquet", tmp_path / "output"
+    config = PreprocessingConfig(
+        model_name_or_path=str(model), mode="text", pack_sequences=True, num_proc=2, max_length=32
+    )
+    args = PrepareDatasetArguments(input=str(source), output=str(output), overwrite=True)
+    docs = ["aba" * 100, "b</s>a", "a", "a\u0301\u01c5\u4e2d\r\n/"]
+    pq.write_table(pa.table({"text": docs}), source)
+    expected = _pack_bfd(
+        pa.table(
+            {"input_ids": encode_text_ids(docs, tokenizer=tokenizer, max_length=32, append_eos=True, truncate=False)}
+        ),
+        config.max_length,
+    )
+    snapshot = (model / "tokenizer.json").read_bytes()
+    builds, loads = [], []
+    stock = prepare_dataset_tool.load_tokenizer
+
+    def build(serialized, width):
+        builds.append((serialized, width))
+        return packed_text.build_packed_prefix_backend(serialized, width)
+
+    def load(options):
+        loads.append(options.model_name_or_path)
+        return stock(options)
+
+    monkeypatch.setattr(streaming_parquet, "build_packed_prefix_backend", build)
+    monkeypatch.setattr(prepare_dataset_tool, "load_tokenizer", load)
+    run_dataset_preparation(args, config)
+    assert builds == [(snapshot, 32)]
+    assert loads == []
+    assert load_preprocessed_dataset(str(output))["train"].data.table.equals(expected)
+
+    def reject_publication(*_, **__):
+        (model / "tokenizer.json").write_bytes(b"{}")
+        raise PackedArrowPublicationError("Reject the unpublished stream")
+
+    monkeypatch.setattr(prepare_dataset_tool, "finish_preprocessed_dataset", reject_publication)
+    run_dataset_preparation(args, config)
+    assert builds == [(snapshot, 32)] * 2
+    assert len(loads) == 1 and loads[0] != str(model)
+    assert not (output / "train/packed.arrow").exists()
+    assert load_preprocessed_dataset(str(output))["train"].data.table.equals(expected)
+
+
+@pytest.mark.skipif(sys.platform != "linux" or not shutil.which("cc"), reason="Requires the Linux compiler")
+def test_native_plan_keeps_late_merge_ranks_and_checks_long_tails(tmp_path, monkeypatch):
+    vocab = {symbol: index for index, symbol in enumerate(sorted(pre_tokenizers.ByteLevel.alphabet()))}
+    pairs = [("a" * cut, "a" * (size - cut)) for size in range(2, 31) for cut in range(1, size)]
+    pairs.append(("c", "d"))
+    for left, right in pairs:
+        vocab.setdefault(left + right, len(vocab))
+    assert len(pairs) > len(vocab)
+    backend = Tokenizer(models.BPE(vocab, pairs, ignore_merges=True))
+    backend.pre_tokenizer = pre_tokenizers.Sequence(
+        [
+            pre_tokenizers.Split(Regex(_SPLIT), "isolated"),
+            pre_tokenizers.ByteLevel(add_prefix_space=False, use_regex=False),
+        ]
+    )
+    backend.add_special_tokens(["</s>"])
+    snapshot = backend.to_str(pretty=True).encode()
+    monkeypatch.setattr(packed_text, "_TOKENIZER_SHA256", hashlib.sha256(snapshot).hexdigest())
+    with native_prefix.native_prefix_encoder(snapshot, tmp_path) as encoder:
+        assert encoder is not None
+        text = "cde " * 33_000
+        ids, status = encoder._encode_arrow(pa.array([text, text + "</s>"]), 2, None)
+        assert status.tolist() == [0, 1]
+        assert ids.to_pylist() == [[vocab["cd"], vocab["e"]], []]
 
 
 if __name__ == "__main__":

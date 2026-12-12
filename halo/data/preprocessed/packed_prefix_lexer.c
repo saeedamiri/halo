@@ -7,7 +7,7 @@
 
 #define EXPORT __attribute__((visibility("default")))
 enum { UPPER = 1, LOWER = 2, LETTER = 4, NUMBER = 8, SPACE = 16 };
-enum { MAX_PIECE = 32, MAX_ROW = 128 * 1024, NATIVE = 0, LITERAL = 1, LONG = 2, INVALID = 3 };
+enum { MAX_PIECE = 32, NATIVE = 0, LITERAL = 1, LONG = 2, INVALID = 3 };
 
 typedef struct { uint64_t hash; uint32_t offset, size, id_plus_one; } Exact;
 typedef struct { uint64_t pair; uint32_t id, rank_plus_one; } Merge;
@@ -323,7 +323,8 @@ fail:
 
 static int encode_row(const Encoder *encoder, const uint8_t *p, size_t size, uint32_t width, int32_t eos,
                       uint32_t *tokens, uint32_t *count) {
-    if (size > MAX_ROW) return LONG;
+    /* The queue already charges the complete input. Only the piece buffer needs a fixed bound. */
+    if (size > INT32_MAX) return LONG;
     Scan scan = {p + size, 24 * size + 64};
     int status = validate(encoder, p, scan.end);
     if (status) return status;
