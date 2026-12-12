@@ -2,7 +2,7 @@
 
 ## Single-arm command
 
-Run the command in [Submission](SUBMISSION.md#how-to-reproduce) separately in the clean stock and V3 checkouts described below. Start each arm with a distinct empty `REF_ROOT` and `HF_HOME` on mounted scratch outside the checkout. Use the same idle node and 16 pinned CPUs. Record the full command duration including the public downloads and data build, and compare the `batch_digests_sha256` values on the two `REFERENCE_RESULT` lines. The clean-checkout runs and cold duration are pending. [Pinned benchmark rules](https://github.com/whitecircle/halo/blob/e29d6fc1fda512c1cdfdeb8ee79fccf36c4992d9/README.md#measuring-an-optimization)
+Run the command in [Submission](SUBMISSION.md#how-to-reproduce) separately in clean checkouts at the stock commit below and the revision you want to measure. For the newer implementation, the Windows diagnostic used `67b67afd9173800c35715a7c8f483cba39a60efd`. Start each arm with a distinct empty `REF_ROOT` and `HF_HOME` on mounted scratch outside the checkout. Use the same idle node and 16 pinned CPUs. Record the full command duration including the public downloads and data build, and compare the `batch_digests_sha256` values on the two `REFERENCE_RESULT` lines. The clean-checkout runs and cold duration are pending. For a new paired reference result, use the same staged input on both arms and retain the kit report for that exact revision. [Pinned benchmark rules](https://github.com/whitecircle/halo/blob/e29d6fc1fda512c1cdfdeb8ee79fccf36c4992d9/README.md#measuring-an-optimization)
 
 ## Historical paired comparisons
 
@@ -13,6 +13,8 @@ Run the command in [Submission](SUBMISSION.md#how-to-reproduce) separately in th
 | V3 | `d46b1232b144af93e441bc01a5accf9164e34c78` |
 
 Stock is the competition commit the optimization branch starts from and the base in the archived stock report. At each of the three commits, `git rev-parse <commit>:scripts/benchmarks/reference` prints `09c8f4c1b06a672e3583e3a4d0c115b70b0c533e`. The later rules revision updates the kit's `preparation.py`. The measurements below use the three pinned commits. [Pinned benchmark rules](https://github.com/whitecircle/halo/blob/e29d6fc1fda512c1cdfdeb8ee79fccf36c4992d9/README.md#measuring-an-optimization)
+
+The archived stock report measured 4,420.3 and 20,651.1 input rows per second, with median bake times of 22.623 s and 4.8425 s and whole-launch medians of 36.35 s and 18.80 s. The V2 R2 comparison measured median bake times of 19.276 s and 4.826 s, with whole-launch medians of 33.25 s and 18.70 s. V3 won every timed pair. The bake clock ran from the start of preparation through the first reopen of the published Arrow artifact. The whole-launch clock also included process startup and output verification. The dataset and tokenizer were staged, and the archive lacks the first provider chunk timestamp needed for an exact release-clock check. [Archived comparison](comparison.json)
 
 Set `SOURCE` to an existing local repository with those commits and `CHECKOUT_ROOT` to a directory for the two new checkouts. From Bash on the host, create the checkouts with LF line endings. The clone stores the Git settings before the first checkout, and the kit's base export uses those settings too.
 
@@ -117,3 +119,26 @@ For each phase, reopen the `train` split from every `results/sample/<launch>/out
 Compare the Arrow schema and the JSON metadata across all artifacts after dropping `created_at` from the metadata. Verify the packed stamp, a maximum length of 4,096 and a stamp row count equal to the reopened count. Every packed row must contain between 1 and 4,096 IDs and have positive `seq_lengths` that sum to the row's ID count. Both columns must be integer lists without nulls.
 
 Pass the reopened split and `["input_ids", "seq_lengths"]` to `digest_rows` from `scripts.benchmarks.reference.preparation`. Expect 22,345 rows, 91,192,682 IDs and the full ordered digest `89efddbd0d516ae1ad15d18e00bcb2a882e80af2f522a72263dbad0a57e27fc6`. Match all 88 ordered blocks of up to 256 rows each to `batch_digests["0"]` in the corresponding recording. Serialize the map as `json.dumps({"0": blocks}, sort_keys=True, separators=(",", ":")).encode("ascii")`, with no trailing newline. The SHA-256 of those bytes should be `5e219dffa3f33b9685069b5ff47eec7b2e483cd683becd94f622ef85f7f91b43` in all 20 launches.
+
+## Windows diagnostic
+
+| Arm | Commit |
+| --- | --- |
+| Earlier V3 preparation code | `b2df254f6eb39dcb004e0e5fa19f764e3cd408e7` |
+| Follow-up | `67b67afd9173800c35715a7c8f483cba39a60efd` |
+
+The earlier Windows arm has the same preparation source as the V3 arm in the archive. The diagnostic ran extracted functions on Windows 11 with Python 3.12.10, PyArrow 24.0.0, Tokenizers 0.23.1, Transformers 5.24.1 and GCC 16.1.0. It used the same ordered 100,000-document sample and all 11 original files from the pinned tokenizer release listed above. File checks and reads to warm the operating system cache took place before the clock. Each arm ran with ten workers, a queue window of 20, groups of 1,000 documents and a 4,096-token width with EOS.
+
+Use fresh processes and fresh compiler outputs for each launch. Import `AutoTokenizer` and `PreTrainedTokenizerFast` on both arms before starting the clock. Discard one warm-up per arm. Run four pairs, alternating which revision goes first. Start timing just before tokenizer loading and stop after the Parquet reader and worker pool close with the ordered packed rows in memory. Count both compilations, encoder and fallback setup, reading the sample, encoding and packing. Digest the output outside the clock. The Windows probe adapted native exports for the compiler and exercised the extracted functions directly.
+
+| Timed pair in run order | Earlier V3 (s) | Follow-up (s) |
+| --- | ---: | ---: |
+| 1 | 10.2396 | 4.9667 |
+| 2 | 12.0655 | 5.3964 |
+| 3 | 11.6270 | 6.1254 |
+| 4 | 12.0967 | 5.7981 |
+| Median | 11.8463 | 5.5973 |
+
+Setup medians were 6.5786 s and 1.6558 s. The stream medians were 4.8687 s and 3.9414 s. Each interval has its own median. The follow-up loaded each of the four setup files once during the clock and passed the same tokenizer bytes to state resolution, the fallback backend and native table construction. Both compilers ran during overlapping spans.
+
+All ten launches matched 22,345 packed rows, 91,192,682 token IDs, 100,000 document segments, the full ordered digest and the 88 blocks in the readback section above. The Windows run used in-memory output. The ordinary Windows publication gate rejected admission, and the optional tokenizer frontend was absent. Its guard was exercised separately by simulating availability. This diagnostic leaves publication, metadata generation, Arrow reopening, the complete kit clock and training time for the newer revision unmeasured.

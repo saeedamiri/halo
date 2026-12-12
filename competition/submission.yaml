@@ -38,6 +38,7 @@ description: >-
   Encode the token prefix needed for packing directly from Arrow text buffers with the verified Mistral Small 4
   tokenizer. Use the reference tokenizer for documents outside the native path's exact coverage. Reclaim packing
   working memory when each group finishes and retain completed output in input order until it is written.
+  Share one verified file snapshot across tokenizer setup and overlap preparation of the native encoder and packer.
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -73,25 +74,14 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: rows per second over the whole pinned text sample, on 16 pinned CPUs
-  unit: rows/s
-  repeats: 4
-  baseline: 4420.3
-  value: 20651.1
-  conditions: 'reference row mistral-small-4-data-processing-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16
-    map workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 4 interleaved
-    repeats per side, base f08583f65e4bb927f0f3d61d6d16daaa01ef7824, gain 4.6719 (+367.19%): the geometric mean of the speedups
-    of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
-    repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 36.3/18.8, 18.8. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 17.8/17.6. The head''s warm-up launch in the clock over its measured median: whole sample 1.00. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.71/0.17 by process tree, 0.71/0.17
-    by cgroup.'
+  metric: ""
+  unit: ""
+  repeats: null
+  baseline: null
+  value: null
+  conditions: ""
   seed: null
-  points:
-  - label: whole sample
-    baseline: 4420.3
-    value: 20651.1
+  points: []
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -171,18 +161,15 @@ artifacts:          # paths with logs, traces or profiles
   - "competition/comparison.json"
 agents: []
 notes: >-
-  Historical engineering comparison on one node with 16 pinned CPUs and GPUs hidden. Across four alternating timed
-  pairs and one warm-up per arm in each phase, median bake time went from 22.623 s to 4.8425 s against stock
-  f08583f65e4bb927f0f3d61d6d16daaa01ef7824 (78.59% lower) and from 19.276 s to 4.826 s against V2 R2
-  da028a20f728a69aa536dd2d5dc21fc01b6b4aa9 (74.96% lower). Whole-launch medians were 36.35 s to 18.80 s and
-  33.25 s to 18.70 s. All 20 reopens matched on 22,345 packed rows and 91,192,682 token IDs, including the full
-  ordered digest, 88 ordered blocks, schema, normalized metadata and causal boundaries. The stock report used
-  the declared base and selected candidate d46b1232b144af93e441bc01a5accf9164e34c78 with identical kit and config bytes.
+  competition/comparison.json preserves the reference-kit comparison for the earlier V3 revision
+  d46b1232b144af93e441bc01a5accf9164e34c78. A separate Windows diagnostic checked the extracted functions at
+  67b67afd9173800c35715a7c8f483cba39a60efd with the genuine release and matched the archived ordered packed output
+  in memory. competition/REPRODUCE.md records the revisions and measurement boundaries.
 limitations: >-
-  The archived stock report supplies the result. Its result file is retained separately from this draft. The archive
-  records no GPU type and used staged inputs. The clean-checkout run and the duration including downloads and data
-  build remain pending. The first provider chunk timestamp needed for the exact release-clock check was not retained.
-  Standalone tokenization throughput, end-to-end training speed and official scoring remain unmeasured.
+  A matched reference-kit report for the newer revision, the clean-checkout run and cold duration remain pending.
+  The earlier report used staged inputs and retained no first provider chunk timestamp for the exact release-clock
+  check. The Windows diagnostic ended before Arrow publication and ran without the optional tokenizer frontend.
+  End-to-end training speed and official scoring remain unmeasured.
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
