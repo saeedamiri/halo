@@ -1,6 +1,10 @@
 # Qwen3 full fine-tuning on one H200
 
-This `opt-hf` candidate uses eight-bit floating-point (FP8) math for selected matrix products in Qwen3-4B supervised fine-tuning. The trainer learns from the assistant replies in UltraChat and updates sixteen-bit bfloat16 (BF16) weights with Halo's stock `AdamWBF16` on both revisions. Throughput, memory fit and loss parity are pending a fresh H200 comparison of the frozen revisions.
+On one H200, a Qwen3-4B supervised fine-tuning sweep went from about **15,589 to 17,330 tokens/s/GPU**. The stock reference kit reported **1.11168×** (+11.17%) across nine paired steady-window measurements. The largest fitting 2k batch gained about 20%, while two small batch-1 cases slowed down within noise and both sides ran out of memory at 32k. At 4k batch 1, the cold candidate processed tokens about 2% faster during the steady window and took about a second longer from command start to finish. These clocks measure different parts of training.
+
+The trainer learns from assistant replies in UltraChat and updates sixteen-bit bfloat16 (BF16) weights with Halo's stock `AdamWBF16` on both revisions. The candidate uses eight-bit floating-point (FP8) math in selected projections. Both revisions saw the same batches. The archived runs passed the kit's loss tolerances with different loss values.
+
+For the short rerun, go to [the pinned setup and commands](#commands-and-evidence-checks). To inspect the result offline, start with [the archived report replay](#replay-the-archived-report).
 
 ## How the training path works
 
@@ -29,7 +33,61 @@ One cast writes a BF16 input in FP8 row and column order with the same scale. Th
 
 The kit builds exact-length training batches from the pinned input. Both sides use the same recipe, seed and data seed `42`, and 100 updates per launch. The recipe selects `adamw_torch_fused` and Halo resolves it to `AdamWBF16` under BF16. [Row definitions](../scripts/benchmarks/reference/rows.yaml) · [Recipe](../scripts/benchmarks/reference/configs/qwen3-4b-sft-1gpu.yaml) · [Optimizer selection](../halo/trainers/construction/optimizer_selection.py)
 
-## What goes in the hand-in
+## Measured sweep
+
+The stock fit search tried 25 launches to find maximum batches of 16, 12, 6, 3, 1 and 0 as sequence length increased. Batch 1 and the maximum share the same run at 16k. At 32k the kit uses batch 1 for both aliases after finding no fitting batch. The archive retains seven OOM fit probes, six OOM repeats at 32k and both discarded warm-ups.
+
+| Sequence × batch | Stock tokens/s/GPU | Candidate tokens/s/GPU | Raw rate change | Stock score factor |
+| --- | ---: | ---: | ---: | ---: |
+| 1024 × 1 | 7,131.45 | 6,930.28 | −2.82% | 1.0000 |
+| 1024 × 16 | 21,298.97 | 25,607.48 | +20.23% | 1.2023 |
+| 2048 × 1 | 13,787.20 | 13,640.83 | −1.06% | 1.0000 |
+| 2048 × 12 | 20,768.90 | 25,012.92 | +20.43% | 1.2043 |
+| 4096 × 1 | 16,730.29 | 17,201.08 | +2.81% | 1.0281 |
+| 4096 × 6 | 19,508.43 | 23,022.79 | +18.01% | 1.1801 |
+| 8192 × 1 | 16,207.32 | 18,461.01 | +13.91% | 1.1391 |
+| 8192 × 3 | 17,170.81 | 19,955.16 | +16.22% | 1.1622 |
+| 16384 × 1 (both entries) | 13,760.77 | 15,342.97 | +11.50% | 1.1150 |
+| 32768 × 1 (both entries) | OOM | OOM | | |
+
+The kit computes tokens per second from steps 6–100 and takes the median of three repeats on each side. Its raw geometric rate ratio was 1.10684×. For the scored ratio, the kit sets points within their noise margin to 1.0, then takes the geometric mean across the nine fitting points. Seven points were outside noise. The reported rate ratio measures this benchmark's steady training window. End-to-end fine-tune duration was outside the measurement.
+
+The paired recordings agree on the training data, batch digests and order. The finite-loss, first-step loss, per-step loss-band and mean-loss checks passed at each fitting point. The largest absolute mean-loss difference was +0.2703% at 4096 × 1, within the kit's 0.5% allowance there. The separate optimizer update diagnostic also passed. All four registered device checks passed on the H200. Seven completed candidate launches used the documented BF16 fallback, three used 180 FP8 projections and 18 used 108. Peak allocated memory went from 41.1 to 43.6 GiB at 4096 × 1 and from 134.2 to 126.5 GiB at 4096 × 6. These results cover the pinned recipe, device and 100-update horizon. Parameter equality, downstream quality and other GPU types were unmeasured.
+
+## Cold commands and time limits
+
+The archived job ran the stock `measure` command once on each revision at 4096 × 1, in separate detached checkouts and empty scratch and cache roots. Its wrapper used unbuffered Python, an explicit `--root` for each side and a timeout. The command in the manifest uses the same scripts and settings, with the scratch root provided through the stock environment. The two cold runs matched batch digests. The cold candidate activated 180 projections.
+
+| Cold measurement | Stock | Candidate |
+| --- | ---: | ---: |
+| Command wall time, seconds | 151.462 | 152.525 |
+| Time to first step, seconds | 38.749 | 40.806 |
+| Time to steady window, seconds | 39.761 | 41.855 |
+| Steady-window tokens/s/GPU | 16,890.54 | 17,242.92 |
+| Peak allocated GPU GiB | 41.146 | 43.583 |
+| Peak reserved GPU GiB | 41.199 | 44.365 |
+
+The cold pair took 303.987 seconds including downloads and data preparation inside the commands. Charging one additional cold-equivalent launch per side gives 607.974 seconds, about 10 minutes for four commands. This estimate covers the judges' short rerun budget on comparable hardware and excludes image pull, scheduling and checkout. A separate timed cached pair and an end-to-end rerun from this guide remain pending.
+
+The full stock sweep took 7,722.9 seconds. Its fit search ended 2,032.969 seconds (33m 53s) after job start, before any scored pairs. The separate 30-minute job-start rule for the measured effect therefore remains unresolved for this result. The manifest is prepared for local review with `final_review: false`. [Submission](SUBMISSION.md)
+
+## Replay the archived report
+
+The [archive inventory](artifacts/qwen3-4b-sft-1gpu/README.md) lists the report, all launches and fit outcomes, benchmark recordings, canonical data hashes, device checks and both cold runs. The archived report stays byte-for-byte identical after masking the temporary guest root in the raw logs and launch directory fields. The [manifest](submission.yaml) holds its unedited `result:` block.
+
+From the clone root, verify the checksums and regenerate the stock report on Linux with Python 3.12 and the reference kit's dependencies. These commands use the archived files and need no GPU, model download or private receipts.
+
+```sh
+set -eu
+evidence=competition/artifacts/qwen3-4b-sft-1gpu
+(cd "$evidence" && sha256sum --strict -c SHA256SUMS)
+report=$(mktemp)
+trap 'rm -f -- "$report"' EXIT
+python -B scripts/benchmarks/reference/compare.py report "$evidence/reference" > "$report"
+cmp "$evidence/report.txt" "$report"
+```
+
+## Collect evidence from a rerun
 
 1. Run the in-image source and device checks on the clean checkout with this guide and the configuration catalogue. The two cold measurements and the full comparison use separate checkouts at the exact revisions above. Keep the report's recorded candidate SHA when adding documentation, manifest fields and evidence to the hand-in commit. Measure again if the training source changes.
 2. Measure the stock and candidate cold at sequence length 4,096, batch 1. Then time a cached launch per side. The two cold clocks plus the two cached clocks must leave headroom in the **one 30-minute rerun budget** for setup and any additional launches. Use the verified cold candidate duration for `run.minutes`.
@@ -163,7 +221,7 @@ capture preflight run_image "$source_repo" "$work/preflight" bash -euc '
   printf "CHECK: CPU conventions passed\n"
   pytest -p no:cacheprovider -m cpu tests/cpu/model_loading/test_qwen3_fp8_sft.py
   printf "CHECK: Qwen3 FP8 CPU tests passed\n"
-  nvidia-smi --query-gpu=name,uuid,driver_version,memory.total --format=csv
+  nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv
   python -IB - <<"PY"
 import json
 import re

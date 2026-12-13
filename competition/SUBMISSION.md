@@ -1,45 +1,54 @@
-# Submission
-
-<!-- One page at most. This file says in words what submission.yaml says in fields, so keep the two in step:
-update this file in the same commit as the manifest, and state no number here that the manifest does not hold. -->
+# Qwen3-4B SFT on H200
 
 ## Track
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+- Track `opt-hf`
+- Model `Qwen/Qwen3-4B-Instruct-2507`
+- Category `sft-step-time`
+- Reference row `qwen3-4b-sft-1gpu`
+- Best-use tracks none
+- Team lead @saeedamiri
+- Branch of the public fork that holds the final code <!-- pending -->
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+Halo casts selected matrix operands into row and column FP8 layouts in one pass so forward and gradient products can reuse them. The projections return BF16, and full supervised fine-tuning keeps BF16 weights and the stock AdamWBF16 optimizer. The path is opt-in and uses stock BF16 for unsupported shapes.
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+On one H200, the stock kit reports **15,588.7 → 17,329.7 tokens/s/GPU (+11.17%)** across the paired steady windows. Both sides used the same UltraChat batches, seed 42, 100 updates and three interleaved repeats per point.
+
+| Sequence | Batch | Stock tokens/s/GPU | FP8 candidate tokens/s/GPU |
+| --- | ---: | ---: | ---: |
+| 1k | 1 | 7,131.5 | 6,930.3 |
+| 1k | 16 | 21,299.0 | 25,607.5 |
+| 2k | 1 | 13,787.2 | 13,640.8 |
+| 2k | 12 | 20,768.9 | 25,012.9 |
+| 4k | 1 | 16,730.3 | 17,201.1 |
+| 4k | 6 | 19,508.4 | 23,022.8 |
+| 8k | 1 | 16,207.3 | 18,461.0 |
+| 8k | 3 | 17,170.8 | 19,955.2 |
+| 16k | 1 and max | 13,760.8 | 15,343.0 |
+| 32k | 1 and max (1) | OOM | OOM |
+
+Both batch-1 slowdowns were within the kit's noise margin. [Stock report](artifacts/qwen3-4b-sft-1gpu/report.txt)
 
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+CPATH=/usr/local/cuda/include LIBRARY_PATH=/usr/local/cuda/lib64/stubs HALO_QWEN3_SFT_FP8_DUAL=1 python -B scripts/benchmarks/reference/compare.py measure qwen3-4b-sft-1gpu --point 4096x1
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+The cold candidate took 2.543 minutes on one H200, rounded up. Run the same command on both revisions. [Reproduction and archived evidence](GOLDEN_SOLUTION.md)
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+The comparison uses Halo's stock SFT recipe and reference kit, the public Qwen3 checkpoint and UltraChat's `train_sft` split.
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+The result covers steady-window throughput and tolerance-based loss agreement on this row. The stock fit search ended 33m 53s after job start, before the paired measurements. Eligibility under the 30-minute job-start rule is pending.
 
 ## Acknowledgment
 
-<!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
-
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+@saeedamiri read and accepted the rules on 2026-12-02.
