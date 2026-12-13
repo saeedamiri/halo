@@ -52,7 +52,8 @@ Run the following inside that image from each of the stock and measured checkout
 )
 ```
 
-The stock command took 70.846 s and the optimized command took 44.779 s, including public downloads and preparing the data. Both produced the same ordered batch digest. Save the `REFERENCE_RESULT` line and `$REF_ROOT/measure/qwen3-4b-data-processing-cpu16/sample/measure.json` for each arm. [Cold receipts](artifacts/qwen3-4b-data-processing-cpu16/cold.json)
+The stock command took 70.846 s and the optimized command took 44.779 s, including public downloads and preparing the data. Both produced the same ordered batch digest. Save the `REFERENCE_RESULT` line and `$REF_ROOT/measure/qwen3-4b-data-processing-cpu16/sample/measure.json` for each arm. [Cold receipts](artifacts/qwen3-4b-data-processing-cpu16/cold.json) ·
+[Cold launch and command logs](artifacts/qwen3-4b-data-processing-cpu16/cold)
 
 ## Paired reference comparison
 
@@ -102,6 +103,10 @@ Reopen the `train` split under each `$scratch/results/sample/<launch>/output/pre
 
 ## Verification scope
 
-The official report and cold `measure.json` files retain their original bytes. The paired result and path-bearing records use `<scratch>` in place of the run's scratch root. Every optimized launch reported the native streaming path. [Launch path evidence](artifacts/qwen3-4b-data-processing-cpu16/launch-paths.json)
+The official report and cold `measure.json` files retain their original bytes. The paired result and path-bearing records use `<scratch>` in place of the run's scratch root. The retained benchmark and test logs use the same
+redaction. They use line feeds for progress updates and omit trailing whitespace. Every optimized launch reported
+the native streaming path. [Paired benchmark log](artifacts/qwen3-4b-data-processing-cpu16/compare-run.log) ·
+[Launch path evidence](artifacts/qwen3-4b-data-processing-cpu16/launch-paths.json)
 
-Ruff and all 72 focused data tests passed on the measured source. The offline in-image CPU conventions suite reported nine failures, 759 passes and four skips, including failures in expert-parallel gradient scoring, first-step routing classification, the pipeline roster and the tiny-family roster. The log contains offline cache errors. The cause of the failures remains unverified. Training follows the stock BF16 path. The row measures dataset preparation alone. [Test results](artifacts/qwen3-4b-data-processing-cpu16/checks.json)
+Ruff and all 72 focused data tests passed on the measured source. The offline in-image CPU conventions suite reported nine failures, 759 passes and four skips, including failures in expert-parallel gradient scoring, first-step routing classification, the pipeline roster and the tiny-family roster. The log contains offline cache errors. The cause of the failures remains unverified. Training follows the stock BF16 path. The row measures dataset preparation alone. [Test results](artifacts/qwen3-4b-data-processing-cpu16/checks.json) ·
+[Retained test logs](artifacts/qwen3-4b-data-processing-cpu16/checks)

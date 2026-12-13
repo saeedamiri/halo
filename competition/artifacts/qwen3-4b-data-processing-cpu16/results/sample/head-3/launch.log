@@ -1,0 +1,187 @@
+/usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62: UserWarning: Triton is not supported on current platform, roll back to CPU.
+  _cpu_device_warning()
+[INFO|hub.py:454] 2026-12-13 21:20:48,298 >> Offline mode: forcing local_files_only=True
+[INFO|configuration_utils.py:1035] 2026-12-13 21:20:48,299 >> loading configuration file <scratch>/hub/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554/config.json
+[INFO|configuration_utils.py:1109] 2026-12-13 21:20:48,302 >> Model config Qwen3Config {
+  "architectures": [
+    "Qwen3ForCausalLM"
+  ],
+  "attention_bias": false,
+  "attention_dropout": 0.0,
+  "bos_token_id": 151643,
+  "dtype": "bfloat16",
+  "eos_token_id": 151645,
+  "head_dim": 128,
+  "hidden_act": "silu",
+  "hidden_size": 2560,
+  "initializer_range": 0.02,
+  "intermediate_size": 9728,
+  "layer_types": [
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention"
+  ],
+  "max_position_embeddings": 262144,
+  "max_window_layers": 36,
+  "model_type": "qwen3",
+  "num_attention_heads": 32,
+  "num_hidden_layers": 36,
+  "num_key_value_heads": 8,
+  "pad_token_id": null,
+  "rms_norm_eps": 1e-06,
+  "rope_parameters": {
+    "rope_theta": 5000000,
+    "rope_type": "default"
+  },
+  "sliding_window": null,
+  "tie_word_embeddings": true,
+  "transformers_version": "5.24.1",
+  "use_cache": true,
+  "use_sliding_window": false,
+  "vocab_size": 151936
+}
+
+2026-12-13 21:20:48,309 INFO ============================================================
+2026-12-13 21:20:48,309 INFO Dataset Preprocessing (Text SFT)
+2026-12-13 21:20:48,309 INFO ============================================================
+2026-12-13 21:20:48,309 INFO Input: <scratch>/results/sample/head-3/input/HuggingFaceFW--fineweb-edu-87f09149ef47-100000.parquet
+2026-12-13 21:20:48,309 INFO Output: <scratch>/results/sample/head-3/output/prepared (type: local)
+2026-12-13 21:20:48,309 INFO Model: <scratch>/hub/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554
+2026-12-13 21:20:48,310 INFO Max length: 4096
+2026-12-13 21:20:48,310 INFO Pack sequences: True
+2026-12-13 21:20:48,310 INFO Num shards: 1
+2026-12-13 21:20:48,310 INFO ============================================================
+2026-12-13 21:20:48,322 INFO Using verified local tokenizer files from <scratch>/hub/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554
+2026-12-13 21:20:48,568 INFO Streaming local Parquet batches through native Qwen3 tokenization and packing: <scratch>/results/sample/head-3/input/HuggingFaceFW--fineweb-edu-87f09149ef47-100000.parquet
+2026-12-13 21:20:48,568 INFO [streaming and packing the train split] Main (rank 0)...
+2026-12-13 21:20:49,316 INFO Decoded local Parquet text with two Snappy lanes: <scratch>/results/sample/head-3/input/HuggingFaceFW--fineweb-edu-87f09149ef47-100000.parquet
+2026-12-13 21:20:49,316 INFO [streaming and packing the train split] Main (rank 0) completed
+
+Saving the dataset (0/1 shards): 0 examples [00:00, ? examples/s]
+Saving the dataset (1/1 shards): : 0 examples [00:00, ? examples/s]
+Saving the dataset (1/1 shards): : 0 examples [00:00, ? examples/s]
+2026-12-13 21:20:49,374 INFO Saved metadata to <scratch>/results/sample/head-3/output/prepared.halo-staging/metadata.json
+2026-12-13 21:20:49,376 INFO ============================================================
+2026-12-13 21:20:49,376 INFO Preprocessing Complete
+2026-12-13 21:20:49,376 INFO ============================================================
+2026-12-13 21:20:49,376 INFO Train examples: 22199
+2026-12-13 21:20:49,376 INFO Test examples: 0
+2026-12-13 21:20:49,376 INFO Num shards: 1
+2026-12-13 21:20:49,376 INFO Packed: True
+2026-12-13 21:20:49,376 INFO ============================================================
+2026-12-13 21:20:49,376 INFO Saved to <scratch>/results/sample/head-3/output/prepared
+2026-12-13 21:20:49,376 INFO Done!
+2026-12-13 21:20:50,518 INFO Loading tokenizer from <scratch>/hub/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554
+[INFO|hub.py:454] 2026-12-13 21:20:50,518 >> Offline mode: forcing local_files_only=True
+[INFO|configuration_utils.py:1035] 2026-12-13 21:20:50,518 >> loading configuration file <scratch>/hub/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554/config.json
+[INFO|configuration_utils.py:1109] 2026-12-13 21:20:50,520 >> Model config Qwen3Config {
+  "architectures": [
+    "Qwen3ForCausalLM"
+  ],
+  "attention_bias": false,
+  "attention_dropout": 0.0,
+  "bos_token_id": 151643,
+  "dtype": "bfloat16",
+  "eos_token_id": 151645,
+  "head_dim": 128,
+  "hidden_act": "silu",
+  "hidden_size": 2560,
+  "initializer_range": 0.02,
+  "intermediate_size": 9728,
+  "layer_types": [
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention"
+  ],
+  "max_position_embeddings": 262144,
+  "max_window_layers": 36,
+  "model_type": "qwen3",
+  "num_attention_heads": 32,
+  "num_hidden_layers": 36,
+  "num_key_value_heads": 8,
+  "pad_token_id": null,
+  "rms_norm_eps": 1e-06,
+  "rope_parameters": {
+    "rope_theta": 5000000,
+    "rope_type": "default"
+  },
+  "sliding_window": null,
+  "tie_word_embeddings": true,
+  "transformers_version": "5.24.1",
+  "use_cache": true,
+  "use_sliding_window": false,
+  "vocab_size": 151936
+}
+
+[INFO|hub.py:454] 2026-12-13 21:20:50,520 >> Offline mode: forcing local_files_only=True
+[INFO|tokenization_utils_base.py:1624] 2026-12-13 21:20:50,523 >> Offline mode: forcing local_files_only=True
+2026-12-13 21:20:51,060 INFO Tokenizer vocab size: 151669
+2026-12-13 21:20:51,060 INFO Pad token: <|endoftext|>
+2026-12-13 21:20:51,060 INFO EOS token: <|im_end|>
+[preparation] RESULT {"input_rows_per_second": 92165.89861751153, "content_sha256": "f96a80787a9fa0b95ae2d88fb1ee81558235df3e703c5043fb928f9cd61f4211", "workers": 16}

@@ -17,7 +17,7 @@ The preparation path verifies the Qwen3 tokenizer and streams local Parquet text
 
 ## Result
 
-Median preparation throughput rose from **3,714.4 to 91,659.0 input rows/s**, a **24.676×** gain on the whole FineWeb-Edu sample. Three timed launches per side used 16 CPU cores on a single RTX 6000 PRO node with CUDA masked. The four reference checks passed, and the reopened Arrow outputs matched in order. [Official report](artifacts/qwen3-4b-data-processing-cpu16/official-report.txt)
+Median preparation throughput rose from **3,714.4 to 91,659.0 input rows/s**, a **24.6764×** gain on the whole FineWeb-Edu sample. Three timed launches per side used 16 CPU cores on a single RTX 6000 PRO node with CUDA masked. The four reference checks passed, and the reopened Arrow outputs matched in order. [Official report](artifacts/qwen3-4b-data-processing-cpu16/official-report.txt) · [Paired benchmark log](artifacts/qwen3-4b-data-processing-cpu16/compare-run.log)
 
 ## Reproduce
 
