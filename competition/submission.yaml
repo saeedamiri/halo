@@ -1,91 +1,32 @@
 schema: 1
 track: "opt-hf"
 partner_tracks: []
-title: "Dual-layout FP8 projections for Qwen3-4B SFT on H200"
-description: "Cast each selected BF16 operand into FP8 row and column layouts in one pass so the forward and gradient products can reuse them. Full supervised fine-tuning retains BF16 weights and the stock AdamWBF16 optimizer."
+title: "Native streaming data preparation for Qwen3-4B"
+description: "Verify the Qwen3 tokenizer snapshot and stream local Parquet text through native tokenization and packing. The bake preserves token IDs, document boundaries, and source group order."
 base_commit: "d18283633f241412d888c2d9a3c3858698be38bd"
 
 run:
-  command: "CPATH=/usr/local/cuda/include LIBRARY_PATH=/usr/local/cuda/lib64/stubs HALO_QWEN3_SFT_FP8_DUAL=1 python -B scripts/benchmarks/reference/compare.py measure qwen3-4b-sft-1gpu --point 4096x1"
-  config: "scripts/benchmarks/reference/configs/qwen3-4b-sft-1gpu.yaml"
+  command: "python -B scripts/benchmarks/reference/compare.py measure qwen3-4b-data-processing-cpu16"
+  config: "scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml"
   gpus: 1
-  hardware: "H200"
-  minutes: 2.543
+  hardware: ""
+  minutes: null
 
 result:
-  metric: tokens per second per GPU, geometric mean over the reference row's points
-  unit: tokens/s/GPU
-  repeats: 3
-  seed: 42
-  baseline: 15588.7
-  value: 17329.7
-  conditions: 'reference row qwen3-4b-sft-1gpu (scripts/benchmarks/reference/rows.yaml), 100 steps, one discarded warm-up
-    launch per side, 3 interleaved repeats per side, base d18283633f241412d888c2d9a3c3858698be38bd, gain 1.1117 (+11.17%):
-    the geometric mean of the speedups of the 9 points both sides fit, a point within noise counted as 1.0 (seq 1k, batch
-    1; seq 2k, batch 1). Not measured: seq 32k, batch 1 does not fit on the base and head; seq 32k, largest batch that fits
-    (1) does not fit on the base and head. Checks passed on every repeat: finite_loss, batch_digests, order, data, step1_loss,
-    loss_band, loss_mean. Peak allocated GiB, base/head: seq 1k, batch 1 31.5/31.5; seq 1k, largest batch that fits (16) 97.0/92.7;
-    seq 2k, batch 1 31.8/31.8; seq 2k, largest batch that fits (12) 134.2/126.5; seq 4k, batch 1 41.1/43.6; seq 4k, largest
-    batch that fits (6) 134.2/126.5; seq 8k, batch 1 59.8/58.9; seq 8k, largest batch that fits (3) 134.2/126.6; seq 16k,
-    batch 1 97.0/92.7; seq 16k, largest batch that fits (1) 97.0/92.7; seq 32k, batch 1 -/-; seq 32k, largest batch that fits
-    (1) -/-. Median seconds from launch to the end of step 1, base/head: seq 1k, batch 1 24.0/24.1; seq 1k, largest batch
-    that fits (16) 24.9/24.8; seq 2k, batch 1 24.2/24.3; seq 2k, largest batch that fits (12) 24.9/25.2; seq 4k, batch 1 24.5/24.6;
-    seq 4k, largest batch that fits (6) 25.7/25.6; seq 8k, batch 1 24.4/24.7; seq 8k, largest batch that fits (3) 25.3/25.5;
-    seq 16k, batch 1 25.5/25.4; seq 16k, largest batch that fits (1) 25.5/25.4; seq 32k, batch 1 -/-; seq 32k, largest batch
-    that fits (1) -/-. Median seconds from launch to the start of the measured window, base/head: seq 1k, batch 1 24.6/24.9;
-    seq 1k, largest batch that fits (16) 27.9/27.3; seq 2k, batch 1 24.8/24.9; seq 2k, largest batch that fits (12) 29.6/29.1;
-    seq 4k, batch 1 25.5/25.7; seq 4k, largest batch that fits (6) 30.8/29.9; seq 8k, batch 1 26.5/26.5; seq 8k, largest batch
-    that fits (3) 31.0/30.4; seq 16k, batch 1 30.2/29.6; seq 16k, largest batch that fits (1) 30.2/29.6; seq 32k, batch 1
-    -/-; seq 32k, largest batch that fits (1) -/-. Step-1 gradient norm, the base''s median and range and the head''s median,
-    printed and not judged: seq 1k, batch 1 49.8 (49.8 to 49.8)/49.8; seq 1k, largest batch that fits (16) 29.0 (29.0 to 29.0)/28.6;
-    seq 2k, batch 1 40.2 (40.2 to 40.5)/40.2; seq 2k, largest batch that fits (12) 23.5 (23.5 to 23.5)/23.2; seq 4k, batch
-    1 25.5 (25.5 to 25.5)/25.0; seq 4k, largest batch that fits (6) 22.8 (22.8 to 22.8)/22.4; seq 8k, batch 1 19.2 (19.2 to
-    19.2)/18.9; seq 8k, largest batch that fits (3) 19.2 (19.2 to 19.2)/19.1; seq 16k, batch 1 18.6 (18.6 to 18.6)/19.0; seq
-    16k, largest batch that fits (1) 18.6 (18.6 to 18.6)/19.0; seq 32k, batch 1 - (- to -)/-; seq 32k, largest batch that
-    fits (1) - (- to -)/-. The update record, printed and not judged: the fewest parameters an optimizer step ran over while
-    they held a gradient, base/head, and whether every repeat''s optimizer steps matched the first base repeat''s: seq 1k,
-    batch 1 398/398, as the first base repeat; seq 1k, largest batch that fits (16) 398/398, as the first base repeat; seq
-    2k, batch 1 398/398, as the first base repeat; seq 2k, largest batch that fits (12) 398/398, as the first base repeat;
-    seq 4k, batch 1 398/398, as the first base repeat; seq 4k, largest batch that fits (6) 398/398, as the first base repeat;
-    seq 8k, batch 1 398/398, as the first base repeat; seq 8k, largest batch that fits (3) 398/398, as the first base repeat;
-    seq 16k, batch 1 398/398, as the first base repeat; seq 16k, largest batch that fits (1) 398/398, as the first base repeat.'
-  points:
-  - label: seq 1k, batch 1
-    baseline: 7131.5
-    value: 6930.3
-  - label: seq 1k, largest batch that fits (16)
-    baseline: 21299.0
-    value: 25607.5
-  - label: seq 2k, batch 1
-    baseline: 13787.2
-    value: 13640.8
-  - label: seq 2k, largest batch that fits (12)
-    baseline: 20768.9
-    value: 25012.9
-  - label: seq 4k, batch 1
-    baseline: 16730.3
-    value: 17201.1
-  - label: seq 4k, largest batch that fits (6)
-    baseline: 19508.4
-    value: 23022.8
-  - label: seq 8k, batch 1
-    baseline: 16207.3
-    value: 18461.0
-  - label: seq 8k, largest batch that fits (3)
-    baseline: 17170.8
-    value: 19955.2
-  - label: seq 16k, batch 1
-    baseline: 13760.8
-    value: 15343.0
-  - label: seq 16k, largest batch that fits (1)
-    baseline: 13760.8
-    value: 15343.0
+  metric: ""
+  unit: ""
+  repeats: null
+  seed: null
+  baseline: null
+  value: null
+  conditions: ""
+  points: []
 
 optimization:
-  category: "sft-step-time"
-  dataset: "HuggingFaceH4/ultrachat_200k"
-  subset: "train_sft"
-  dataset_reason: "The stock SFT recipe uses UltraChat assistant turns for completion-only loss. FineWeb raw text cannot replace those turns."
+  category: "data-processing"
+  dataset: "HuggingFaceFW/fineweb-edu"
+  subset: "sample-10BT"
+  dataset_reason: ""
   post: ""
 
 finetune:
@@ -108,14 +49,13 @@ final_review: false
 trajectories: []
 builds_on: []
 writeup: "https://huggingface.co/spaces/Saeied/halo-qwen"
-artifacts:
-  - "competition/artifacts/qwen3-4b-sft-1gpu/"
+artifacts: []
 agents:
   - {name: "Codex", model: "Sol 6.2"}
   - {name: "Gemini", model: "Neon"}
   - {name: "Codex", model: "Astra 6.3"}
-notes: "The pinned H200 result measured ad84ca3182692d1cab06117002dcdc6edae4b8a0. See competition/GOLDEN_SOLUTION.md for archived replay and reproduction. The stock fit search ended 33m 53s after job start, before any paired measurements. Eligibility under the 30-minute job-start rule is pending."
-limitations: "The gain is a steady-window rate for this row. Full training duration and downstream quality are unmeasured. Both 32k aliases are OOM, small batch-1 shapes fall back to BF16, and FP8 loss agreement is tolerance-based. The 2.543-minute command time is the cold candidate at 4k batch 1, rounded up."
+notes: "Pending a fresh matched comparison on the pinned base and a cold reproduction of the manifest command. Historical evidence is documented separately in competition/GOLDEN_SOLUTION.md."
+limitations: "This entry covers offline packed raw-text preparation. Training step time and full training duration are unmeasured."
 extra:
   model: "Qwen/Qwen3-4B-Instruct-2507"
-  reference_row: "qwen3-4b-sft-1gpu"
+  reference_row: "qwen3-4b-data-processing-cpu16"
