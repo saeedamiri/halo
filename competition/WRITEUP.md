@@ -1,24 +1,24 @@
 # Less time getting text ready for training
 
-Before Mistral Small 4 can train on a page of text, Halo turns the text into token IDs and packs the IDs into rows. Each row has space for up to 4,096 tokens. Halo keeps track of where every document ends, so two documents can share a row and still be treated separately during training.
+Before Mistral Small 4 can train on a page of text, Halo turns the text into token IDs and packs the IDs into rows. Each row has space for up to 4,096 tokens. Halo keeps track of document boundaries so documents can share a row and still be treated separately during training.
 
-## What changed in the timings
+## What the benchmark measured
 
-Preparing 100,000 FineWeb-Edu documents took about 29 seconds on stock Halo and 2.3 seconds on the optimized version, a 12.6× increase in preparation throughput. Those are medians from three interleaved pairs in one job on 16 pinned Linux CPUs. The clock stops when Halo first reopens the saved dataset. Both versions produced the same token IDs and document boundaries in the same order. [Kit report and output checks](evidence/cpu16/README.md#paired-runs)
+Halo prepared 100,000 FineWeb-Edu documents in about **22.8 seconds** on stock and **2.2 seconds** on the optimized version, about **10.5×** the preparation throughput. The preparation clock includes the first reopen of the saved Arrow dataset. With the inputs staged, the whole process from launch to exit took about 36.7 seconds on stock and 16.1 seconds on the optimized version. Those are medians from three interleaved pairs after a discarded warm-up per arm. [Official kit report and result](evidence/cpu16/README.md#paired-runs)
 
-With the inputs already on disk, the whole launch took about 45 seconds on stock and 19 seconds on the optimized version. Separate clean-checkout commands starting with empty caches took about 72 and 46 seconds, or about 36% less time with downloads and data setup included. [Cold setup and timings](REPRODUCE.md#single-arm-command)
+One RTX 6000 PRO hosted both arms. Dataset preparation ran on 16 distinct CPU cores with CUDA masked. Every launch produced the same token IDs and document boundaries in the same order. [Hardware and parity evidence](evidence/cpu16/README.md)
+
+In two separate runs from clean checkouts and empty caches, the full command took about 69.1 seconds on stock and 48.6 seconds on the optimized version. These single observations include downloads and building the sample. Training-step time, full training time and performance on other hardware are unmeasured. [Reproduction and cold timings](REPRODUCE.md#single-arm-command)
 
 ## Where Halo saves time
 
-Halo reads documents directly from Arrow, the table format used for the text. It checks each full document and turns the part that can fit in a row into token IDs. Documents outside the fast encoder's coverage use the usual tokenizer in their original positions. Workers free their temporary space after each group, and the writer saves the groups in order.
+Halo reads documents directly from Arrow, the table format used for the text. It checks each document and turns the part that can fit in a row into token IDs. Documents outside the fast encoder's coverage use the usual tokenizer in their original positions. Workers free their temporary space after each group, and the writer saves the groups in order.
 
-Halo reads the tokenizer files once for setup. The fast encoder and its fallback share those bytes while Halo prepares the encoder and packer in parallel. It keeps the release's chat template for replay. If an installed tokenizer frontend could choose a different vocabulary, Halo uses the ordinary loader.
+Halo reads the tokenizer files once for setup. The fast encoder and its fallback share those bytes while Halo prepares the encoder and packer in parallel. Halo keeps the release's chat template for replay. If an installed tokenizer frontend could choose a different vocabulary, Halo uses the ordinary loader.
 
 ## Which versions ran
 
-The Linux comparison measured stock `f08583f6` and optimized `499804ec` with Halo 1.3.0. The submission branch has identical tracked Halo code, tests and benchmark tooling. Its additional changes are documentation, the demo and archived evidence. The judges rerun the submitted revision. The archived results cover CPU dataset preparation. Training-step time, full training time and performance on other hardware are unmeasured. [Source revisions](evidence/cpu16/README.md)
-
-The earlier V3 archive measured stock and V3 at about 23 and 4.8 seconds through saved output. A separate Windows test compared V3 with the follow-up and saved about 53%, from 12 to 5.6 seconds. That Windows clock covered tokenizer setup through packed rows in memory. Both arms used the same inputs and pre-imported tokenizer classes. [Earlier V3 comparison](comparison.json) · [Windows diagnostic](REPRODUCE.md#windows-diagnostic)
+The run measured stock `f08583f6` and optimized `499804ec` in Halo 1.3.0. The submission shares the optimized version's Halo code, tests and benchmark kit. [Public fork branch](https://github.com/saeedamiri/halo/tree/submit/opt-mistral) · [Interactive writeup](https://huggingface.co/spaces/Saeied/halo-mistral)
 
 ## Materials
 
@@ -27,6 +27,6 @@ The earlier V3 archive measured stock and V3 at about 23 and 4.8 seconds through
 
 ## Platforms used
 
-Hugging Face Hub supplied the dataset and tokenizer files. Hugging Face Jobs hosted the Linux CPU comparisons. The V3-to-follow-up diagnostic ran locally on Windows.
+Hugging Face Hub supplied the dataset and tokenizer files. Hugging Face Jobs hosted the scored comparison and both clean cold commands on the same node.
 
 Team lead: @saeedamiri

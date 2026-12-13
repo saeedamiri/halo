@@ -548,24 +548,12 @@ const ticket = (heading,body) => `<div class="ticket"><div class="readout"><b>Ki
 function pieces(words,numeric=false){
   return words.map(([word,id])=>`<span class="${word==="End"?"end":""}">${numeric?id:word}</span>`).join("");
 }
-const archiveTitle="Mistral Small 4 · 16 CPUs";
-const localTitle="Separate Windows experiment";
+const archiveTitle="Mistral Small 4 ? CPU16";
 const sampleName="FineWeb-Edu";
-const output={docs:100000, rows:22345, ids:91192682, blocks:88, sha:"89efddbd0d516ae1ad15d18e00bcb2a882e80af2f522a72263dbad0a57e27fc6"};
+const output={"docs":100000,"rows":22345,"ids":91192682,"blocks":88,"sha":"89efddbd0d516ae1ad15d18e00bcb2a882e80af2f522a72263dbad0a57e27fc6"};
 const fmt = n=>n.toLocaleString("en-US");
-const archive={
-  base:"Stock", version:"New version", start:"f08583f6", end:"499804ec", scale:48,
-  pairs:[[28.769,2.288],[28.483,2.269],[29.077,2.277]],
-  launches:[[44.8,18.6],[44.6,18.4],[45.2,18.6]]
-};
-const cold={elapsed:[71.676286978,45.522061427], launch:[44.8,18.3]};
-const local={
-  base:"V3", version:"New setup", start:"b2df254f", end:"67b67afd", scale:14,
-  pairs:[[10.2395551,4.9667312],[12.0655127,5.3963938],[11.6270381,6.1254266],[12.0966649,5.7981345]],
-  setup:[[6.1225722,1.738717],[7.2878428,1.6846055],[6.6673414,1.6246501],[6.4898098,1.6270832]],
-  packing:[[4.1169829,3.2280142],[4.7776699,3.7117883],[4.9596967,4.5007765],[5.6068551,4.1710513]],
-  fallback:[297,259]
-};
+const archive={"base":"Stock","version":"New version","start":"f08583f6","end":"499804ec","scale":40,"pairs":[[22.932,2.176],[22.849,2.182],[22.231,2.182]],"launches":[[36.7,16.0],[36.7,16.1],[36.0,16.1]],"rates":[4376.559149196902,45829.514207149405],"gain":10.471585701191568};
+const cold={"elapsed":[69.05044016696047,48.630216697987635],"launch":[36.6,16.1]};
 function medians(pairs){
   return [0,1].map(side=>{
     const col=pairs.map(pair=>pair[side]).sort((a,b)=>a-b);
@@ -590,9 +578,9 @@ function route(stop,caption){
       return `<div class="phase ${state} ${stop===i?"last":""}">${pict(["setup","pack","save","open"][i])}${name}${label?`<span class="mark">${label}</span>`:""}</div>`;
     }).join("")}</div></div>`;
 }
-const cpuScope=`Halo's test kit ran on Linux with 16 workers pinned to 16 CPU cores. Stock means the original Halo software. Both versions used the same Mistral Small 4 tokenizer and the same ${fmt(output.docs)} ${sampleName} documents in order.`;
-const sourceScope=`These archived timings compare stock ${archive.start} with measured revision ${archive.end}. The submission shares its Halo code, tests and benchmark kit. Training time remains unmeasured.`;
-const localScope="This Windows test called functions taken from the code. Its clock starts when the tokenizer loads and ends after the rows are packed in memory and the reader and workers close. It excludes imports, warming files, saving, reopening and checking the output.";
+const cpuScope=`One RTX 6000 PRO hosted both arms. With CUDA masked, the test used 16 distinct CPU cores, the same Mistral Small 4 tokenizer and the same ${fmt(output.docs)} ${sampleName} documents in order.`;
+const sourceScope=`The scored run compared stock ${archive.start} and optimized ${archive.end}. The submission shares its Halo code, tests and benchmark kit. This score measures data preparation.`;
+const setupTitle="Tokenizer setup";
 scenes.push({
   name:"A note from the kitchen",
   intro:()=>intro("From pastries to text","How does a machine read a note?","A language model learns to predict the next piece of text. A <b>tokenizer</b> splits text into pieces called tokens and gives each a number, its ID."),
@@ -678,35 +666,31 @@ const estimateLabel = t=>`${t.toFixed(1)} s`;
 const reduction = ([a,b])=>Math.round(100*(1-b/a));
 const preparation=medians(archive.pairs);
 const launchTimes=medians(archive.launches);
-const speed=Math.round(preparation[0]/preparation[1]);
+const speed=archive.gain.toFixed(1);
 function predictions(data,s){
-  const isLocal=data===local;
   const median=medians(data.pairs);
   const {pair=0,guess=Math.floor(median[0]/2),reveal=0,clock=0}=s;
   if(!reveal) return `<div class="sheet stack">
       ${bar(data.base,median[0],data.scale,"",1)}
-      <div><label class="betline" for="estimate">Your guess for the new ${isLocal?"setup":"version"}<output id="seconds" for="estimate">${estimateLabel(guess)}</output></label>
+      <div><label class="betline" for="estimate">Your guess for the new version<output id="seconds" for="estimate">${estimateLabel(guess)}</output></label>
         <input id="estimate" class="estimate" type="range" min="0" max="${data.scale}" step=".1" value="${guess}" aria-valuetext="${guess} seconds">${scale(data.scale)}</div></div>`
     +row(choice("reveal",1,"Reveal the times",undefined,"fill"))
-    +feedback(isLocal?"This clock stops after packing in memory.":"The clock includes saving and reopening. Lower is faster.");
+    +feedback("The clock includes saving and reopening. Lower is faster.");
   const times=clock?data.launches:data.pairs;
   const [a,b]=pair?times[pair-1]:medians(times);
-  const max=data.scale;
-  const pairDigits=isLocal?2:clock?1:3;
-  const digits=pair?pairDigits:clock?0:1;
-  const caption=pair?`Pair ${pair} · ${pair%2?data.base:data.version} ran first`:`Median of ${times.length} runs each`;
+  const digits=pair&&!clock?3:1;
+  const caption=pair?`Pair ${pair} ? ${pair%2?data.base:data.version} ran first`:`Median of ${times.length} runs each`;
   const summary=pair?`The new version finished ${(a-b).toFixed(1)} seconds sooner in this pair.`:
-    isLocal?"The new setup finished sooner in all four pairs on this PC.":
-    clock?`Still about ${Math.round(a-b)} seconds saved. Both versions take time to start up and check the output.`:
+    clock?`About ${Math.round(a-b)} seconds saved, including startup and output checks.`:
     "The new version won all three pairs. What if we include startup and checks?";
-  const clocks=isLocal?"":`<div class="clockChoice">${choice("clock",0,"Preparation",clock)}${choice("clock",1,"Whole launch",clock)}</div>`;
+  const clocks=`<div class="clockChoice">${choice("clock",0,"Preparation",clock)}${choice("clock",1,"Whole launch",clock)}</div>`;
   return clocks+`<div class="pairs">${["Median",...times.map((_,i)=>i+1)].map((x,i)=>choice("pair",i,x,pair)).join("")}</div>
-    <div class="sheet bars${isLocal?"":" paired"}">
+    <div class="sheet bars paired">
     <div class="readout"><b>${caption}</b></div>
-    ${bar(data.base,a,max,"run",digits)}
-    ${bar(data.version,b,max,"fast run",digits,pair||clock?null:guess)}
-    ${scale(max)}
-    <div class="readout">${pair||clock?"<span>Seconds</span>":`<b class="rust">┊ Guess ${estimateLabel(guess)}</b>`}${choice("reveal",0,"Try again")}</div>
+    ${bar(data.base,a,data.scale,"run",digits)}
+    ${bar(data.version,b,data.scale,"fast run",digits,pair||clock?null:guess)}
+    ${scale(data.scale)}
+    <div class="readout">${pair||clock?"<span>Seconds</span>":`<b class="rust">? Guess ${estimateLabel(guess)}</b>`}${choice("reveal",0,"Try again")}</div>
     </div>`+feedback(summary);
 }
 scene.addEventListener("input",e=>{
@@ -718,28 +702,22 @@ scene.addEventListener("input",e=>{
   byId("seconds").value=estimateLabel(guess);
 });
 function predictionScene(data){
-  const isLocal=data===local;
-  const title=isLocal?localTitle:archiveTitle;
   return {
-    name:isLocal?"The local prediction":"The first prediction",
+    name:"The first prediction",
     intro:({reveal,clock,pair})=>{
-      if(!reveal)return isLocal?
-        intro(title,"How long on this PC?","V3 took about <b>12 seconds</b> from setup through packing. Predict the time with the new setup."):
-        intro(title,"Can you beat the clock?","The original Halo code, or stock, took about <b>29 seconds</b>. The new version also gets its tools ready faster. How long did it take?");
-      if(pair)return intro(title,`Pair ${pair}`,`The two versions took turns going first. This clock covers ${isLocal?"setup through packing":clock?"the full launch, including startup and checks":"preparation through reopening"}. <b>Shorter is faster.</b>`);
-      if(isLocal)return intro(title,`About <em>${reduction(medians(local.pairs))}%</em> less time.`,"Here we compare the new setup with <b>V3</b> on Windows. The clock stops with the rows in memory.");
-      if(clock)return intro(title,`About <em>${reduction(launchTimes)}%</em> less time.`,"Time the program from launch to exit. Both versions already have their files.");
-      return intro(title,`About <em>${speed}×</em> faster.`,"We timed preparation through reopening on Linux, three runs each after warm-up. <b>Median</b> means the middle time.");
+      if(!reveal)return intro(archiveTitle,"Can you beat the clock?",`Stock Halo took about <b>${Math.round(preparation[0])} seconds</b> to prepare the sample. How long did the new version take?`);
+      if(pair)return intro(archiveTitle,`Pair ${pair}`,`The two versions took turns going first. This clock covers ${clock?"the full launch, including startup and checks":"preparation through reopening"}. <b>Shorter is faster.</b>`);
+      if(clock)return intro(archiveTitle,`About <em>${reduction(launchTimes)}%</em> less time.`,"Time the program from launch to exit. Both versions already have their files.");
+      return intro(archiveTitle,`About <em>${speed}?</em> the throughput.`,"We timed preparation through reopening on Linux, three runs each after warm-up. <b>Median</b> means the middle time.");
     },
     view:s=>predictions(data,s),
-    advance:s=>!s.reveal?["Reveal",{reveal:1}]:!isLocal&&!s.clock&&["Whole launch",{clock:1,pair:0}],
+    advance:s=>!s.reveal?["Reveal",{reveal:1}]:!s.clock&&["Whole launch",{clock:1,pair:0}],
     details:({reveal})=>[
-      isLocal?localScope:cpuScope,
-      isLocal?"After one warm-up per version, sort each set of four times and average the two middle ones to get the median.":"The kit staged the inputs once. After a discarded warm-up per version, each fresh launch prepared the full sample from scratch. Sort the three timed runs for each version to find its middle time.",
-      ...(reveal?[isLocal?`${data.base} used revision ${data.start}. ${data.version} used ${data.end}. Each trial used a fresh process with extracted functions adapted for Windows.`:sourceScope,
-        ...timedOrder(data).map((text,i)=>isLocal?text:`${text} Whole launches took ${data.launches[i][0]} s and ${data.launches[i][1]} s respectively.`),
-        ...(isLocal?["The medians were 11.85 s and 5.60 s. The percentage compares the unrounded medians. This experiment used an earlier baseline and a shorter clock than the Linux comparison."]:
-          ["The kit reported 3,476.0 and 43,917.4 input rows per second, a ratio of 12.635×. Preparation medians were 28.769 s and 2.277 s. Launch medians were 44.8 s and 18.6 s. The input, ordered output and timing checks all passed."])
+      cpuScope,
+      "The kit staged the inputs once. After a discarded warm-up per version, each fresh launch prepared the full sample. Sort the three timed runs for each version to find its middle time.",
+      ...(reveal?[sourceScope,
+        ...timedOrder(data).map((text,i)=>`${text} Whole launches took ${data.launches[i][0].toFixed(1)} s and ${data.launches[i][1].toFixed(1)} s respectively.`),
+        `The kit reported ${data.rates[0].toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1})} and ${data.rates[1].toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1})} input rows/s. The input, ordered output and timing checks all passed.`
       ]:[])
     ]
   };
@@ -752,9 +730,9 @@ const totals = () => `<div class="checkrow"><span>Packed rows</span><b>${fmt(out
 const digestDetails=`The check covers both lists in every row, in order. It compares a fingerprint of all the IDs and sequence lengths, plus ${output.blocks} fingerprints of blocks of up to 256 rows each. The full SHA-256 digest is ${output.sha}.`;
 scenes.push(predictionScene(archive),{
   name:"Checking the boxes",
-  intro:()=>intro(archiveTitle,"Did we get the same rows?","Matching totals can hide a mistake. Move one boundary on the kitchen ticket, then inspect the archived checks."),
+  intro:()=>intro(archiveTitle,"Did we get the same rows?","Matching totals can hide a mistake. Move one boundary on the kitchen ticket, then inspect the scored checks."),
   view:({audit=0})=>{
-    const tabs=switches("audit",audit,["Original","Move cut","Archive"]);
+    const tabs=switches("audit",audit,["Original","Move cut","Scored run"]);
     if(audit===2)return tabs+`<div class="sheet">${totals()}${checks()}<div class="punch">${output.blocks} of ${output.blocks} ordered blocks matched</div></div>`
       +feedback("Both the IDs and the sequence lengths matched after reopening.");
     return tabs+`<div class="sheet stack"><div class="barname"><b>Kitchen ticket</b><span>8 IDs</span></div>
@@ -765,72 +743,42 @@ scenes.push(predictionScene(archive),{
   },
   advance:({audit=0})=>audit<2&&[audit?"See checks":"Move cut",{audit:audit+1}],
   details:({audit})=>audit===2?[digestDetails,"All eight launches produced matching rows after reopening. That includes the two warm-ups and three timed pairs. The output checks took place after the preparation clock stopped.",sourceScope]:
-    ["This is the kitchen example. The original lengths are six and two. You can change them to five and three without disturbing a single ID. The archive test needs to catch changes like that as well as differences in the numbers themselves."]
-},{
-  name:"A different test",
-  intro:()=>intro(localTitle,"How much did setup matter?","On a Windows PC we started with <b>V3</b>, an earlier version that already packed quickly. We tested the new setup against it. Where did we stop the clock?"),
-  view:({shown=0})=>route(3,"Linux · Stock vs new version")+
-    (shown?route(1,"Local experiment"):row(choice("shown",1,"Show the local clock",undefined,"fill")))+
-    feedback(shown?"The local clock stops with packed rows in memory. Compare times only within each test.":"We still start by loading the tokenizer."),
-  advance:s=>!s.shown&&["Compare",{shown:1}],
-  details:({shown})=>shown?[localScope,"Both versions used the same saved sample, ten packing workers and the same genuine tokenizer release. All 11 release files were checked and warmed before timing. The optional alternative tokenizer frontend was absent.","The Windows test compares V3 with a newer version that also changed how the reader handles long documents. The Linux result already includes those changes. Multiplying the two gains would count some work twice."]:
-    ["The first stopwatch used the competition kit. The second is a separate engineering test that asks where V3 spends time. V3 serves as the baseline on this PC."]
-},{
-  name:"Before the first document",
-  intro:()=>intro(localTitle,"Which took longer?","V3 has to set up its tools once. Then it reads, converts and packs 100,000 documents. <b>Pick the bigger job on this PC.</b>"),
-  view:({vote,shown=0})=>{
-    if(!shown)return `<div class="bisect">
-      <button class="choice giant" data-key="vote" data-val="0">${pict("setup")}<b>Set up</b><span class="shout">Once</span><span>Get the tools ready</span></button>
-      <button class="choice giant" data-key="vote" data-val="1">${pict("pack")}<b>Read and pack</b><span class="shout">100,000</span><span>Documents</span></button>
-      </div>`+feedback("The two stages share one stopwatch.");
-    return `<div class="sheet bars"><b>V3 · Median time per stage</b>
-      ${bar("Set up once",medians(local.setup)[0],8,"gold run")}
-      ${bar("Read and pack",medians(local.packing)[0],8,"fast run")}
-      ${scale(8)}</div>`+
-      row(choice("shown",0,"Try again"))+feedback(`${vote===0?"You called it. ":""}V3 spent longer getting ready than processing the entire sample.`);
-  },
-  advance:s=>!s.shown&&["Reveal",{shown:1}],
-  details:({shown})=>["Setup includes loading the tokenizer, compiling the packer and fast reader, and building the tables they need. The next stage reads documents, turns text into IDs and packs the rows.",
-    shown?"Each bar shows the median of that stage across four runs. The median for a full run comes from the full run times. Adding separate stage medians would give a misleading total.":"The experiment timed both stages separately on the same PC. Which one takes longer depends on the system and the amount of data."]
+    ["This is the kitchen example. The original lengths are six and two. You can change them to five and three without disturbing a single ID. The output check catches both boundary and ID changes."]
 });
-const lanes = [
-  ["Tokenizer", [0.0000086,1.3320682],[0.000012,0.0223621],"var(--gold)"],
-  ["Copy rules",[1.7152184,2.1288904],[0.0223762,0.022379],"var(--rose)"],
-  ["Packer",[1.3321007,1.6395256],[0.0235766,0.3325517],"var(--sky)"],
-  ["Reference",[2.1289003,2.9799517],[0.3325605,1.3637957],"var(--lilac)"],
-  ["Fast reader",[2.979977,6.1225567],[0.023481,1.7383077],"var(--mint)"]
+const lanes=[
+  ["Read and verify",[0,30],[0,30],"var(--gold)"],
+  ["Prepare packer",[30,60],[30,60],"var(--sky)"],
+  ["Prepare fast reader",[60,90],[30,65],"var(--mint)"]
 ];
 function setupTrace(side){
-  const max=7,end=local.setup[0][side];
-  const tracks=lanes.map(lane=>{
-    const [start,stop]=lane[side+1];
-    const label=side && lane===lanes[1]?"Share rules":lane[0];
-    const box=`<div class="slice ${(stop-start)<.03?"tiny":""}" style="background:${lane[3]}; left:${start/max*100}%; width:${(stop-start)/max*100}%"></div>`;
-    return `<span>${label}</span><div class="laneBar" role="img" aria-label="${label} from ${start.toFixed(3)} s to ${stop.toFixed(3)} s">${box}</div>`;
+  const end=side?65:90;
+  const tracks=lanes.map(([label,series,together,color])=>{
+    const [start,stop]=side?together:series;
+    return `<span>${label}</span><div class="laneBar"><div class="slice" style="background:${color}; left:${start}%; width:${stop-start}%"></div></div>`;
   }).join("");
-  return `<div class="sheet stack"><div class="barname"><span>Pair 1 · Setup</span><b>${end.toFixed(2)} s</b></div>
-    <div class="trace" style="--end:${end/max*100}%">${tracks}<span></span>${scale(max)}</div></div>`;
+  return `<div class="sheet stack"><div class="barname"><b>Setup order</b><span>Illustration</span></div>
+    <div class="trace" style="--end:${end}%" role="img" aria-label="${side?"Packer and reader preparation overlap":"Packer preparation precedes reader preparation"}">${tracks}</div></div>`;
 }
 const writeup=`<a class="link" href="WRITEUP.md" target="_blank" rel="noopener">Read the writeup ↗</a>`;
-const ruleFiles="Before the clock started, the test checked all 11 genuine files from the pinned release. Within the timed setup the new code read four files once each. It checked the two configurations and the tokenizer against known fingerprints, and kept the readable chat template in case it had to replay the work.";
+const ruleFiles="The shortcut checks the tokenizer and configuration files against known fingerprints. It preserves the chat template for replay. Both readers use the same verified tokenizer bytes.";
 const ruleChecks="The shortcut also checks software versions and looks for overrides or another installed reader that could select a different vocabulary. If these conditions fail, the ordinary loader chooses the tokenizer. This check is separate from sending a single unusual document to the reference reader.";
 const kitchenBox=()=>`<div class="finish">${tray([...batch(6,"roll"),...batch(2,"swirl")],"Six rolls and two swirls in one box")}</div>`;
 scenes.push({
   name:"One copy of the rules",
-  intro:()=>intro(localTitle,"Can two readers share one copy?","Both readers need the same tokenizer. V3 loads it, then writes its rules back into text for the readers to use."),
+  intro:()=>intro(setupTitle,"Can two readers share one copy?","Both readers need the same tokenizer rules. Halo can use the ordinary loader or share one verified copy."),
   view:({files=0})=>{
-    const old=`<div class="chain"><span>${pict("setup")}Load rules</span>${icon("arrow")}<span>${pict("save")}Write a copy</span>${icon("arrow")}<span>${pict("open")}Build readers</span></div>`;
+    const old=`<div class="chain"><span>${pict("setup")}Load release</span>${icon("arrow")}<span>${pict("setup")}Ordinary tokenizer</span>${icon("arrow")}<span>${pict("open")}Reference encoding</span></div>`;
     const shared=`<div><div class="bundle ${files===2?"denied":""}">${pict("setup")}${files===1?"One verified copy":"A file has changed"}</div>${files===1?
       `<div class="fork"></div><div class="tools"><div class="bundle">${pict("open")}Fast reader</div><div class="bundle">${pict("setup")}Reference reader</div></div>`:
       `<div class="tools single"><div class="bundle">${pict("open")}Use the ordinary loader</div></div>`}</div>`;
-    return switches("files",files,["V3","New setup","Change a file"])+(files===0?old:shared)+
-      feedback(["Each reader has to unpack that copy of the rules.","The test checked 11 release files. During setup, four files are read once and the readers share the tokenizer.","If the expected files don't match, the shortcut stays off."][files],files===2);
+    return switches("files",files,["Ordinary loader","Shared copy","Change a file"])+(files===0?old:shared)+
+      feedback(["The ordinary loader selects the tokenizer.","Halo reads one verified tokenizer snapshot and shares it with both readers.","If the expected files change, Halo uses the ordinary loader."][files],files===2);
   },
   advance:s=>!s.files&&["Share rules",{files:1}],
-  details:({files})=>files?[ruleFiles,ruleChecks,"The tokenizer file already contains the vocabulary and the rules for joining pieces. The new fast reader builds its lookup tables directly from those bytes. The reference reader builds its own private copy from the same bytes."]:["V3 uses the standard loading process to build a live tokenizer, then exports its internal rules as text in memory. The fast reader takes apart that text to build tables. The reference reader loads the same text into a separate tokenizer."]
+  details:({files})=>files?[ruleFiles,ruleChecks,"The tokenizer file already contains the vocabulary and the rules for joining pieces. The new fast reader builds its lookup tables directly from those bytes. The reference reader builds its own private copy from the same bytes."]:["The ordinary loader follows the installed tokenizer libraries and the release configuration. It is the reference route whenever the shortcut cannot establish a match."]
 },{
   name:"The order of the rules",
-  intro:()=>intro(localTitle,"How do you split \"Bun\"?","The tokenizer can join neighboring pieces. The earlier rule in its list wins. <b>Which pair joins first?</b>"),
+  intro:()=>intro(setupTitle,"How do you split \"Bun\"?","The tokenizer can join neighboring pieces. The earlier rule in its list wins. <b>Which pair joins first?</b>"),
   view:({join=0})=>{
     const symbols=join===0?"<span>B</span><span>u</span><span>n</span>":join===1?'<span class="wrong">Bu</span><span>n</span>':'<span>B</span><span class="joined">un</span>';
     return `<div class="letters">${symbols}</div><div class="strip">Priority in the actual rule list</div>
@@ -842,70 +790,59 @@ scenes.push({
     join===2?"The fast reader now looks up the left piece, the right piece and the joined result directly in the verified byte tables. It keeps each pair's original priority. The final IDs match the reference tokenizer for \"Bun\".":"A rule further down the list can still be valid for another word. The first matching rule takes priority when two pairs compete for a letter."]
 },{
   name:"Overlapping work",
-  intro:()=>intro(localTitle,"Can both jobs start together?","The packer fills rows. The fast reader turns text into IDs. They each need some setup. Watch when their bars start."),
-  view:({overlap=0})=>switches("overlap",overlap,["V3","New setup"])+setupTrace(overlap)
-    +feedback(overlap?`Work overlaps. Across all four runs, median setup fell from ${medians(local.setup)[0].toFixed(1)} to ${medians(local.setup)[1].toFixed(1)} seconds.`:"In this V3 run, work on the fast reader waited for the other tools."),
+  intro:()=>intro(setupTitle,"Can both jobs start together?","The packer fills rows. The fast reader turns text into IDs. They each need some setup. Watch when their bars start."),
+  view:({overlap=0})=>switches("overlap",overlap,["One after the other","Overlap"])+setupTrace(overlap)
+    +feedback(overlap?"The packer and fast reader can prepare at the same time.":"In this illustration, the reader waits for the packer."),
   advance:s=>!s.overlap&&["Overlap",{overlap:1}],
-  details:({overlap})=>["This timeline uses the first timed pair on the Windows PC. Each bar starts at the measured time since setup began. Dotted lines mark the end. Very short steps appear as a tick. The bars show selected operations, so small gaps are normal.",
-    overlap?`The packer and fast reader can now compile at the same time. Setup also builds character tables more efficiently, keeps the original join priorities and shares the verified tokenizer bytes. The setup median across all four runs changed from ${medians(local.setup)[0].toFixed(2)} to ${medians(local.setup)[1].toFixed(2)} seconds.`:"The old path prepared the packer first. V3 then rebuilt the reference tokenizer before starting the fast reader.",
-    "Some tasks run at the same time. Adding the bar lengths would double count parts of setup. The comparison measures all changes together, so it cannot tell us the separate savings from each one."]
-},predictionScene(local),{
-  name:"Checking the local result",
-  intro:()=>intro(localTitle,"Did the new reader miss anything?",`Check the ${fmt(output.docs)} documents, the resulting rows and the cases that needed the reference reader.`),
-  view:({verify=0})=>{
-    const tabs=switches("verify",verify,["Output","Order","Fallback"]);
-    if(verify===1)return tabs+`<div class="sheet"><div class="readout"><b>Ordered blocks</b><b class="green">${output.blocks} / ${output.blocks}</b></div>${checks()}<div class="punch">Every block matched</div></div>`+
-      feedback("The check covered the token IDs and the lengths of the messages in every row.");
-    if(verify===2)return tabs+`<div class="sheet stack"><b>Documents sent to the reference reader</b>
-      <div class="checkrow"><span>V3</span><b>${local.fallback[0]}</b></div>
-      <div class="checkrow"><span>New setup</span><b>${local.fallback[1]}</b></div>
-      <div class="punch">Same final IDs and lengths</div></div>`+
-      feedback("The route changed for some documents. The saved fingerprints still matched.");
-    return tabs+`<div class="sheet stack"><div class="barname"><b>In memory</b><span class="green">Both versions</span></div>
-      <div class="checkrow"><span>Input documents</span><b>${fmt(output.docs)}</b></div>${totals()}<div class="punch">All four pairs matched</div></div>`+
-      feedback("Counts agree. Check the order too.");
-  },
-  advance:({verify=0})=>verify<2&&[verify?"See routes":"Check order",{verify:verify+1}],
-  details:({verify})=>[digestDetails,"All eight timed trials and both warm-ups matched. The test also checked the document order, 100 groups, positive sequence lengths and row boundaries. These checks cover packed rows in memory only.",
-    ...(verify===2?["The previous fast reader sent a document to the reference reader if the entire document exceeded a byte limit. The new version checks the pieces it needs and can cover more long documents. Special markers and unsupported pieces still have a reference route."]:[])]
+  details:()=>["This diagram illustrates dependency order. The bars have no measured time scale.","The packer and fast reader can compile in parallel after the tokenizer files are verified. The scored comparison measures all changes together."]
+},{
+  name:"The machine",
+  intro:()=>intro(archiveTitle,"What ran on the machine?","Both versions used the same placement. See the host and the cores used for this row."),
+  view:({host=0})=>switches("host",host,["Host","CPU work"])+(host?
+    `<div class="sheet stack"><div class="checkrow"><span>Distinct pinned cores</span><b>16</b></div><div class="checkrow"><span>Visible CPU quota</span><b>23</b></div><div class="punch">CPU preparation</div></div>`:
+    `<div class="sheet stack"><div class="checkrow"><span>Nodes</span><b>1</b></div><div class="checkrow"><span>RTX 6000 PRO</span><b>1</b></div><div class="punch">Same host for both versions</div></div>`)
+    +feedback(host?"CUDA stayed masked. The CPU workers ran on distinct physical cores.":"The benchmark used the node's CPUs for preparation."),
+  advance:s=>!s.host&&["See CPU work",{host:1}],
+  details:()=>[cpuScope,"The guest recorded the GPU and driver before masking CUDA. It verified the worker affinity, physical sibling groups and visible CPU quota."]
 },{
   name:"Starting from scratch",
   intro:({picked,quiz})=>{
     if(quiz)return intro("Three clocks","What can we tell a friend?","Choose a claim the measurements support.");
-    if(!picked)return intro(archiveTitle,"What if we start from scratch?",`Back on Linux, preparation was about <b>${speed}× faster</b>. This time both versions have to download the files too.`);
-    return intro(archiveTitle,`About <em>${reduction(cold.elapsed)}%</em> less time.`,`Both runs spent about 27 seconds outside the launch, including downloads. The <b>${Math.round(cold.elapsed[0]-cold.elapsed[1])} seconds saved</b> now cover a smaller share of the wait.`);
+    if(!picked)return intro(archiveTitle,"What if we start from scratch?",`Preparation throughput rose about <b>${speed}?</b>. This time both versions have to fetch the files too.`);
+    return intro(archiveTitle,`About <em>${reduction(cold.elapsed)}%</em> less time.`,`With empty caches, both commands fetched inputs and built the sample. The optimized command saved about <b>${Math.round(cold.elapsed[0]-cold.elapsed[1])} seconds</b>.`);
   },
   view:({picked=0,quiz=0,claim=0})=>{
     if(quiz){
-      const claims=["Training took 36% less time.","Preparation was about 13× faster on Linux.","Multiply the Windows and Linux gains."];
+      const claims=["Training finished sooner.",`Preparation throughput rose about ${speed}?.`,"Each file downloaded faster."];
       return `<div class="stack">${claims.map((x,i)=>choice("claim",i+1,x,claim)).join("")}</div>`+
-        feedback(["Check the start, the finish and the machine.","The 36% covers the cold command. Training comes later.","Yes. That clock ran from tokenizer setup through reopening.","The Linux test already includes the new setup. Windows started from V3."][claim],claim!==0&&claim!==2);
+        feedback(["Check the start and finish of each clock.","The measured work ends after dataset preparation. Training comes later.","Yes. That clock ran from tokenizer setup through reopening.","The cold clock combines downloads, sample building and preparation."][claim],claim!==0&&claim!==2);
     }
     const max=80;
+    const prepGuess=Math.round(preparation[1]), launchGuess=Math.round(launchTimes[1]), coldGuess=Math.round(cold.elapsed[1]);
     if(!picked)return `<div class="sheet bars">
-      <b>One cold start each · Empty folders</b>
+      <b>One cold command per version ? Empty caches</b>
       ${bar(archive.base,cold.elapsed[0],max,"",0)}
       ${scale(max)}
-      <div class="punch">With files ready, launches took about 45 s and 19 s.</div>
-      </div><div class="answers">${row([6,19,46].map(t=>choice("picked",t,`${t} s`)).join(""),true)}</div>`
+      <div class="punch">With files ready, launches took about ${Math.round(launchTimes[0])} s and ${launchGuess} s.</div>
+      </div><div class="answers">${row([prepGuess,launchGuess,coldGuess].map(t=>choice("picked",t,`${t} s`)).join(""),true)}</div>`
       +feedback("How long did the new version take?");
-    const reply=picked<0?"Each cold time comes from one run with empty caches.":picked===6?`Only preparation got ${speed}× faster. Fetching the files still takes time.`:
-      picked===19?"19 seconds was the typical launch with files already on hand.":
+    const reply=picked<0?"Each cold time comes from one run with empty caches.":picked===prepGuess?"That is about the time spent on preparation. Fetching and building the inputs adds time.":
+      picked===launchGuess?`${launchGuess} seconds was the typical launch with files already on hand.`:
       "You called it. Both versions still had to fetch the files.";
     return `<div class="sheet bars cold">
       <div class="legend">Time outside the launch</div>
       ${bar(archive.base,cold.elapsed[0],max,"run",0,null,cold.launch[0])}
       ${bar(archive.version,cold.elapsed[1],max,"fast run",0,picked<0?null:picked,cold.launch[1])}
       ${scale(max)}
-      <div class="readout">${picked<0?"<b>One run each</b>":`<b class="rust">┊ Guess ${picked} s</b>`}${choice("picked",0,"Try again")}</div>
+      <div class="readout">${picked<0?"<b>One run each</b>":`<b class="rust">? Guess ${picked} s</b>`}${choice("picked",0,"Try again")}</div>
       </div>`+feedback(reply)+row(choice("quiz",1,"Test a claim",undefined,"fill"));
   },
   advance:s=>!s.picked?["Reveal",{picked:-1}]:!s.quiz?["Test a claim",{quiz:1}]:s.claim!==2&&["Check claim",{claim:2}],
   details:({picked})=>[cpuScope,sourceScope,
-    "The paired test staged the inputs first, discarded one warm-up per version and measured three fresh launches each. For this cold comparison we ran a separate command once per version, each with a clean checkout and empty caches. Both fetched and built the same sample.",
+    "The paired test staged the inputs first, discarded one warm-up per version and measured three fresh launches each. For the cold timings each version ran once from a clean checkout and empty caches.",
     ...(picked?[
-      `Cold commands took ${cold.elapsed[0].toFixed(3)} s and ${cold.elapsed[1].toFixed(3)} s. The launches inside them took ${cold.launch[0]} s and ${cold.launch[1]} s. The stripes group the remaining time, including downloads and sample construction. The two commands produced matching ordered output fingerprints.`,
-      `The percentage saved is the time difference divided by the original time. Using unrounded times, preparation saved about ${reduction(preparation)}%, the paired launches about ${reduction(launchTimes)}% and these two cold commands about ${reduction(cold.elapsed)}%. Download times can vary. Each cold time is a single observation.`
+      `Cold commands took ${cold.elapsed[0].toFixed(3)} s and ${cold.elapsed[1].toFixed(3)} s. The launches inside them took ${cold.launch[0]} s and ${cold.launch[1]} s. The stripes group the remaining time, including downloads and sample construction. Both commands produced matching ordered output fingerprints.`,
+      `Preparation saved about ${reduction(preparation)}% of its time, the paired whole launches about ${reduction(launchTimes)}% and these two cold commands about ${reduction(cold.elapsed)}%. Each cold time is a single observation.`
     ]:[])
   ]
 },{
@@ -929,7 +866,7 @@ scenes.push({
   name:"A habit to keep",
   intro:()=>intro("The morning batch","Time the work before page one.","A job can spend more time getting ready than doing the work you see. Measure both, then check every part of the output that matters."),
   view:()=>kitchenBox()+`<div class="last">${icon("sun")}Same orders. Same contents.</div><div class="big">What happens once in your work?</div>${writeup}`,
-  details:()=>["Choose a real job. Start the clock before setup. Mark where the first item begins and where the result becomes usable. Change one thing, repeat the comparison in both orders and check the output.",sourceScope,"The paired Linux comparison timed preparation and the whole launch with files on hand. Two separate commands included getting those files. The Windows experiment used V3 as its baseline and stopped after packing in memory."]
+  details:()=>["Choose a real job. Start the clock before setup. Mark where the first item begins and where the result becomes usable. Change one thing, repeat the comparison in both orders and check the output.",sourceScope,"The paired Linux comparison timed preparation and the whole launch with files on hand. The separate cold commands included public downloads and sample construction."]
 });
 // Chapters
 const pad = n=>String(n).padStart(2,"0");
@@ -979,7 +916,6 @@ scene.addEventListener("click",event=>{
   const button=event.target.closest("[data-key]");
   if(!button) return;
   active()[button.dataset.key]=Number(button.dataset.val);
-  if(button.dataset.key==="vote") active().shown=1;
   if(button.dataset.key==="reveal") Object.assign(active(),{pair:0,clock:0});
   redraw();
 });
@@ -1002,7 +938,7 @@ byId("jumps").onclick=event=>{
 byId("details-toggle").onclick=()=>{
   const item=scenes[current];
   byId("detail-title").textContent=item.name;
-  byId("notes").innerHTML=item.details(active()).map(p=>`<p>${p}</p>`).join("")+(current>=9?writeup:"");
+  byId("notes").innerHTML=item.details(active()).map(p=>`<p>${p}</p>`).join("")+(current>=scenes.length-3?writeup:"");
   byId("details").showModal();
 };
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
