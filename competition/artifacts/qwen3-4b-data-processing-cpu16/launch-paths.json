@@ -1,0 +1,10 @@
+{
+  "log_message": "Streaming local Parquet batches through native Qwen3 tokenization and packing",
+  "launches_reporting_the_message": [
+    "results/sample/head-1",
+    "results/sample/head-2",
+    "results/sample/head-3",
+    "results/sample/warm-up-head",
+    "cold/head"
+  ]
+}

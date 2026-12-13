@@ -1,0 +1,24 @@
+{
+  "exits": {
+    "conventions": 1,
+    "data": 0,
+    "ruff": 0
+  },
+  "post_measurement": true,
+  "source_clean": true,
+  "data_passed": 72,
+  "conventions_summary": "9 failed, 759 passed, 4 skipped, 27 warnings, 4213 subtests passed in 443.46s (0:07:23)",
+  "conventions_failed_tests": [
+    "tests/cpu/conventions/test_ep_grad_scoring.py::test_routing_can_be_pinned_reads_the_router_contract[bailing_moe-False]",
+    "tests/cpu/conventions/test_first_step_checks.py::test_routing_dependent_params_are_each_roster_familys_routers_and_routed_experts[bailing_moe]",
+    "tests/cpu/conventions/test_pp_family_roster.py::test_every_validated_pp_moe_family_has_a_row_with_its_experts_distributed",
+    "tests/cpu/conventions/test_tiny_family_roster.py::test_a_tiny_checkpoint_reloads_under_its_family_spec[bailing_moe]",
+    "tests/cpu/conventions/test_tiny_family_roster.py::test_a_tiny_checkpoint_reloads_under_its_family_spec[bailing_moe_linear]",
+    "tests/cpu/conventions/test_tiny_family_roster.py::test_the_precompute_resume_rows_cover_every_family",
+    "tests/cpu/conventions/test_tiny_family_roster.py::test_the_tp_reference_rows_run_every_tp_planned_moe_family_alone_and_beside_ep",
+    "tests/cpu/conventions/test_tiny_family_roster.py::test_the_cp_roster_reaches_every_ulysses_wrapper",
+    "tests/cpu/conventions/test_tiny_family_roster.py::test_ring_is_refused_for_its_own_linear_attention_class"
+  ],
+  "conventions_log_contains_offline_cache_errors": true,
+  "checks_complete": false
+}
