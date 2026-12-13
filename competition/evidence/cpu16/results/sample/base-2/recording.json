@@ -1,15 +1,15 @@
 {
  "mode": "data-processing",
- "total_s": 28.483,
- "cpu_seconds": 344.219,
- "cgroup_cpu_seconds": 344.273,
+ "total_s": 22.849,
+ "cpu_seconds": 255.559,
+ "cgroup_cpu_seconds": 255.586,
  "cgroup_outside_run": [],
  "stage_seconds": {
-  "load": 3.106,
-  "map operation (tokenizing train)": 19.81,
-  "filter operation (filtering train)": 4.526,
-  "packing the train split": 0.825,
-  "write": 0.202
+  "load": 2.86,
+  "map operation (tokenizing train)": 14.733,
+  "filter operation (filtering train)": 4.325,
+  "packing the train split": 0.714,
+  "write": 0.206
  },
  "output_rows": 22345,
  "output_tokens": 91192682,
@@ -17,7 +17,7 @@
   "input_ids",
   "seq_lengths"
  ],
- "output_tokens_per_second": 3201607.1636565155,
+ "output_tokens_per_second": 3991053.0787686175,
  "content_sha256": "89efddbd0d516ae1ad15d18e00bcb2a882e80af2f522a72263dbad0a57e27fc6",
  "batch_digests": {
   "0": [
@@ -116,14 +116,14 @@
   "seq_lengths"
  ],
  "digest_block_rows": 256,
- "input_rows_per_second": 3510.8661306744375,
+ "input_rows_per_second": 4376.559149196902,
  "input_rows": 100000,
  "sample": {
   "path": "<scratch>/results/sample/base-2/input/HuggingFaceFW--fineweb-edu-87f09149ef47-100000.parquet",
   "file_sha256": "6c28be092469c33d983d50786511908b4a77261e8dda3c677e8c2d04f1889bcf"
  },
  "workers": 16,
- "cpu_count": 32,
+ "cpu_count": 192,
  "cpus_usable": 16,
  "cpus_pinned": [
   0,
@@ -144,14 +144,14 @@
   15
  ],
  "loadavg_start": [
-  4.18505859375,
-  3.3720703125,
-  1.5087890625
+  10.8994140625,
+  9.2607421875,
+  8.40673828125
  ],
  "loadavg_end": [
-  7.318359375,
-  4.1875,
-  1.83837890625
+  13.287109375,
+  9.96240234375,
+  8.662109375
  ],
  "env": {
   "HALO_DATASET_NUM_PROC": "16",
@@ -175,5 +175,5 @@
  "world_size": null,
  "gpu_name": null,
  "script": "scripts/before_training/prepare_dataset.py",
- "config_sha256": "36942fb832779924aaa5f99f6ab9d412eb3a0eadea00300e958be0f6a629cb20"
+ "config_sha256": "681eabdb4ce7c4784bca33a541365e135f06f70d12d1f5088f43730266d961fd"
 }

@@ -1,15 +1,15 @@
 {
  "mode": "data-processing",
- "total_s": 29.077,
- "cpu_seconds": 342.172,
- "cgroup_cpu_seconds": 342.227,
+ "total_s": 22.231,
+ "cpu_seconds": 255.256,
+ "cgroup_cpu_seconds": 255.277,
  "cgroup_outside_run": [],
  "stage_seconds": {
-  "load": 3.19,
-  "map operation (tokenizing train)": 20.239,
-  "filter operation (filtering train)": 4.62,
-  "packing the train split": 0.819,
-  "write": 0.196
+  "load": 2.833,
+  "map operation (tokenizing train)": 14.195,
+  "filter operation (filtering train)": 4.304,
+  "packing the train split": 0.68,
+  "write": 0.209
  },
  "output_rows": 22345,
  "output_tokens": 91192682,
@@ -17,7 +17,7 @@
   "input_ids",
   "seq_lengths"
  ],
- "output_tokens_per_second": 3136226.9213166656,
+ "output_tokens_per_second": 4102022.092189663,
  "content_sha256": "89efddbd0d516ae1ad15d18e00bcb2a882e80af2f522a72263dbad0a57e27fc6",
  "batch_digests": {
   "0": [
@@ -116,14 +116,14 @@
   "seq_lengths"
  ],
  "digest_block_rows": 256,
- "input_rows_per_second": 3439.144340887987,
+ "input_rows_per_second": 4498.223201835275,
  "input_rows": 100000,
  "sample": {
   "path": "<scratch>/results/sample/base-3/input/HuggingFaceFW--fineweb-edu-87f09149ef47-100000.parquet",
   "file_sha256": "6c28be092469c33d983d50786511908b4a77261e8dda3c677e8c2d04f1889bcf"
  },
  "workers": 16,
- "cpu_count": 32,
+ "cpu_count": 192,
  "cpus_usable": 16,
  "cpus_pinned": [
   0,
@@ -144,14 +144,14 @@
   15
  ],
  "loadavg_start": [
-  5.52392578125,
-  3.97998046875,
-  1.81884765625
+  12.701171875,
+  9.947265625,
+  8.67138671875
  ],
  "loadavg_end": [
-  8.6279296875,
-  4.92724609375,
-  2.2060546875
+  14.44091796875,
+  10.5654296875,
+  8.9091796875
  ],
  "env": {
   "HALO_DATASET_NUM_PROC": "16",
@@ -175,5 +175,5 @@
  "world_size": null,
  "gpu_name": null,
  "script": "scripts/before_training/prepare_dataset.py",
- "config_sha256": "97832ea2841ed18390ae1a62627cc1c1c4736717606ba36292d7e681b1419d8c"
+ "config_sha256": "836f27289779da82ee5b3125b7a71bda4a169b9ab7f395d7700606518ea41d74"
 }
