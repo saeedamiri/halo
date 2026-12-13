@@ -111,6 +111,7 @@ run_image() (
     -- bash -euc '
       test "$HALO_QWEN3_SFT_FP8_DUAL" = 1
       printf "HALO_QWEN3_SFT_FP8_DUAL=%s\n" "$HALO_QWEN3_SFT_FP8_DUAL"
+      export CPATH=/usr/local/cuda/include LIBRARY_PATH=/usr/local/cuda/lib64/stubs
       exec "$@"
     ' bash "$@"
 )
@@ -148,7 +149,7 @@ capture() {
 
 This step checks the hand-in commit inside the pinned public image. The runtime probe checks installed Triton distribution metadata and the imported module version independently. PyTorch CUDA is the CUDA release used to build PyTorch. The probe also exercises a BF16 operation on the one visible H200. The registered device test runs under `torchrun` with one rank. Timing starts only after Ruff, both CPU test invocations and all four device checks pass, and the device launcher exits zero.
 
-The host launcher uses the image's original entrypoint and inherits its compiler environment. If Triton reports a missing `cuda.h` on first launch, check that the entrypoint runs and that the child process inherits the image's CUDA and compiler include paths, including any `CPATH` or `C_INCLUDE_PATH` it sets. An empty environment can drop those paths. Keep the pinned image and rerun the device check before timing.
+The host launcher uses the image's original entrypoint and keeps its Triton and CUDA runtime paths. It sets `CPATH` to the toolkit headers and `LIBRARY_PATH` to the link-time driver stubs for every phase. If Triton reports a missing `cuda.h`, check that the entrypoint runs and that the child process inherits these compiler paths. An empty environment can drop them. Rerun the device check before timing.
 
 ```bash
 capture preflight run_image "$source_repo" "$work/preflight" bash -euc '
@@ -247,7 +248,8 @@ grep -Fxq 'CHECK: Qwen3 FP8 device checks passed' "$work/preflight.log"
 Use this in-image command for `run.command`. The host block below runs it from each pinned checkout. The stock revision ignores the flag. `measure` trains 100 updates at sequence length `4096`, batch `1`, and emits one `REFERENCE_RESULT` line. The candidate should log 180 FP8 projections at this shape.
 
 ```bash
-HALO_QWEN3_SFT_FP8_DUAL=1 python -B scripts/benchmarks/reference/compare.py measure qwen3-4b-sft-1gpu --point 4096x1
+CPATH=/usr/local/cuda/include LIBRARY_PATH=/usr/local/cuda/lib64/stubs HALO_QWEN3_SFT_FP8_DUAL=1 \
+  python -B scripts/benchmarks/reference/compare.py measure qwen3-4b-sft-1gpu --point 4096x1
 ```
 
 Each cold launch starts with empty model, data and kernel caches. Its clock includes container startup, downloads and data build. Each cached launch uses its side's existing scratch with a separate output directory. In the budget estimate the cold launches cover one warm-up per side, and the cached launches cover one timed rerun per side. Subtract the time for setup and any further launches from the printed headroom, using each side's cached clock for its extra launches. Leave reproduction pending if that estimate exhausts the budget.
