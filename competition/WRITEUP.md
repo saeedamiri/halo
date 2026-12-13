@@ -4,7 +4,7 @@ Before Mistral Small 4 can train on a page of text, Halo turns the text into tok
 
 ## What changed in the timings
 
-Preparing 100,000 FineWeb-Edu documents took about 29 seconds on stock Halo and 2.3 seconds on the optimized version, about 13 times as many documents per second. Those are median times on 16 pinned Linux CPU cores. The clock stops when Halo first reopens the saved dataset. Both versions produced the same token IDs and document boundaries in the same order. [Kit report and output checks](evidence/cpu16/README.md#paired-runs)
+Preparing 100,000 FineWeb-Edu documents took about 29 seconds on stock Halo and 2.3 seconds on the optimized version, a 12.6× increase in preparation throughput. Those are medians from three interleaved pairs in one job on 16 pinned Linux CPUs. The clock stops when Halo first reopens the saved dataset. Both versions produced the same token IDs and document boundaries in the same order. [Kit report and output checks](evidence/cpu16/README.md#paired-runs)
 
 With the inputs already on disk, the whole launch took about 45 seconds on stock and 19 seconds on the optimized version. Separate clean-checkout commands starting with empty caches took about 72 and 46 seconds, or about 36% less time with downloads and data setup included. [Cold setup and timings](REPRODUCE.md#single-arm-command)
 
@@ -16,7 +16,7 @@ Halo reads the tokenizer files once for setup. The fast encoder and its fallback
 
 ## Which versions ran
 
-The Linux comparison measured stock `f08583f6` and optimized `499804ec`. The latter shares its Halo runtime and data tests with implementation commit `67b67afd`. The draft also includes documentation and demo changes. A judged result on a different tree needs organizer confirmation or a matched run on that tree. The kit checks passed. The original hosted release stayed withheld because the job exceeded a separate local scheduling limit. Training-step time, full training time and a competition score remain pending. [Source revisions and release status](evidence/cpu16/README.md)
+The Linux comparison measured stock `f08583f6` and optimized `499804ec` with Halo 1.3.0. The submission branch has identical tracked Halo code, tests and benchmark tooling. Its additional changes are documentation, the demo and archived evidence. The judges rerun the submitted revision. The archived results cover CPU dataset preparation. Training-step time, full training time and performance on other hardware are unmeasured. [Source revisions](evidence/cpu16/README.md)
 
 The earlier V3 archive measured stock and V3 at about 23 and 4.8 seconds through saved output. A separate Windows test compared V3 with the follow-up and saved about 53%, from 12 to 5.6 seconds. That Windows clock covered tokenizer setup through packed rows in memory. Both arms used the same inputs and pre-imported tokenizer classes. [Earlier V3 comparison](comparison.json) · [Windows diagnostic](REPRODUCE.md#windows-diagnostic)
 

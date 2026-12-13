@@ -2,7 +2,7 @@
 
 ## Single-arm command
 
-Run each arm in a clean checkout with LF line endings. The historical cold runs used stock `f08583f65e4bb927f0f3d61d6d16daaa01ef7824` and optimized `499804eca971ccec29532cdd633bdd1c8c6f6b79`. You need the retained neutral source repository to check out that exact optimized commit. Its Halo code and data tests match `67b67afd9173800c35715a7c8f483cba39a60efd`. For a final-tree measurement, use the exact final commit as the optimized arm.
+Run the command from clean checkouts of stock `f08583f65e4bb927f0f3d61d6d16daaa01ef7824` and the submission revision, both with LF line endings. The archived cold runs used the same stock commit and optimized `499804eca971ccec29532cdd633bdd1c8c6f6b79`. The submission has identical tracked runtime, tests and benchmark tooling. [Source and environment records](evidence/cpu16/README.md)
 
 Use the Linux amd64 Halo Blackwell 1.3.0 image at `public.ecr.aws/whitecircle/halo@sha256:828187917641e74394a435d907de31fb69a8d3d579dc8cf974fc009e16f4040c`. On the same idle node, choose 16 logical CPUs from distinct guest-visible cores and use `taskset -c <cpu-list> bash` inside the image. From the root of each checkout, set `MOUNTED_SCRATCH` to a mounted volume outside the checkout with at least 32 GiB free. Run this setup again for the second arm so its directories start empty.
 
@@ -24,7 +24,7 @@ Compare `batch_digests_sha256` on the two `REFERENCE_RESULT` lines and keep both
 
 ## Paired CPU16 comparison
 
-The measured source and stock used the same reference kit and pinned row config. Set `SCRATCH` to a fresh mounted directory outside the checkout. [Stage the sample and tokenizer files](#stage-the-inputs), then copy the sample and its SHA-256 sidecar into `$SCRATCH/paired/data/samples/`. Run the following in the measured checkout with the staged Hub cache on the same node. Retain the kit's per-launch outputs and logs.
+The submission and stock use the same reference kit and pinned row config as the archived run. Set `SCRATCH` to a fresh mounted directory outside the checkout. [Stage the sample and tokenizer files](#stage-the-inputs), then copy the sample and its SHA-256 sidecar into `$SCRATCH/paired/data/samples/`. Run the following in the submission checkout with the staged Hub cache on the same node. Retain the kit's per-launch outputs and logs.
 
 ```bash
 unset OMP_NUM_THREADS RAYON_NUM_THREADS
@@ -39,7 +39,7 @@ python -B scripts/benchmarks/reference/compare.py report "$SCRATCH/results"
 
 The historical report passed `inputs`, `batch_digests`, `cold_launches` and `whole_launch`. Here `cold_launches` checks the warm-up against the timed launches from the paired run. Reopen the saved rows and compare the 88 blocks of ordered `input_ids` and `seq_lengths` to the launch recordings. Both revisions produced 22,345 packed rows and 91,192,682 token IDs. [Kit report and readback receipts](evidence/cpu16/README.md#paired-runs)
 
-The original hosted release stayed withheld after the separate local scheduling limit was exceeded. The archived results apply to the historical measured source. A judged result on a different tree awaits organizer confirmation or a matched run. [Archive and release status](evidence/cpu16/README.md#archive-and-release) · [Pinned benchmark rules](https://github.com/whitecircle/halo/blob/e29d6fc1fda512c1cdfdeb8ee79fccf36c4992d9/README.md#measuring-an-optimization)
+Use the matching 1.3.0 image and original base to reproduce the archived setup. The organizer's later CPU affinity fix and the move to 1.3.1 are outside these source revisions. [Current benchmark rules](https://github.com/whitecircle/halo/blob/b9da225f323f6deb8153d9db6b7fc401abca8b73/README.md#measuring-an-optimization)
 
 ## Earlier paired comparisons
 

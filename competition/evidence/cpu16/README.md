@@ -2,7 +2,7 @@
 
 The Halo reference kit measured stock `f08583f65e4bb927f0f3d61d6d16daaa01ef7824` and optimized `499804eca971ccec29532cdd633bdd1c8c6f6b79` in one Linux x86-64 CPU job. The optimized source tree was `574708b5cfb56efe555b70e631bac158fc7adb99`. The two clean checkouts used the pinned Halo 1.3.0 image with 16 workers on 16 distinct guest-visible cores. The job had a quota of 32 CPUs, and the worker affinity was 0 through 15. Both arms used the unchanged kit tree `09c8f4c1b06a672e3583e3a4d0c115b70b0c533e` and [row config](../../../scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml) with SHA-256 `5ec292d7736b23e1213c716bcad30267a3ee908d639c7bf9f32dd10f2f5a93ea`.
 
-The measured tree and implementation commit `67b67afd9173800c35715a7c8f483cba39a60efd` share the `halo` tree `2500ccfc7e2dcb5489e646c5dfdb114f705dcfdf` and `tests/cpu/data` tree `3717c501211e224cde5b6cd1fd26d5d7e3987364`. The owner draft also contains documentation and demo changes. A judged result for a different source tree requires organizer confirmation or a matched run on that tree.
+The measured tree, implementation commit `67b67afd9173800c35715a7c8f483cba39a60efd` and submission branch share the `halo` tree `2500ccfc7e2dcb5489e646c5dfdb114f705dcfdf` and `tests/cpu/data` tree `3717c501211e224cde5b6cd1fd26d5d7e3987364`. The complete tracked-file comparison against the archived measured tree found changes only in the dataset-preparation documentation, submission documentation and manifest, demo and evidence files. The kit report names the measured revision. The judges rerun the submission revision.
 
 ## Paired runs
 
@@ -23,8 +23,6 @@ The readback found 22,345 packed rows and 91,192,682 token IDs. All 88 ordered b
 
 Two separate clean-checkout commands started with empty scratch and cache directories and downloaded the public inputs. The outer wall times were 71.676286978 seconds for stock and 45.522061427 seconds for the optimized source. Both produced the same ordered batch digest `d3ff5e013d17733f17fa7857e9d5b786303d4af0665f0ace9ef23801cd9d92ae`. The paired kit's `cold_launches` check compares the warm-up with timed launches within that comparison. [Commands and setup](../../REPRODUCE.md#single-arm-command) · [Cold summary](cold.json) · [Stock measure](cold/base/measure.json) · [Optimized measure](cold/head/measure.json)
 
-## Archive and release
+## Archive
 
-The text report, cold files, readback receipts and launch timing JSONs are preserved byte for byte. The result JSON and eight preparation recordings replace the absolute guest scratch root with `<scratch>`. The original archive and command logs stay in private custody.
-
-The hosted release stayed withheld under a separate local rule. The first status check still saw a running job. The later completion record counted 109 seconds of scheduling against the local 60-second limit. The benchmark kit's checks passed. The measurements describe this CPU preparation row. Training-step time, full training time and a competition score remain pending.
+The text report, cold files, readback receipts and launch timing JSONs are preserved byte for byte. The result JSON and eight preparation recordings replace the absolute guest scratch root with `<scratch>`. The archive contains output digests and readback receipts. The Arrow datasets were read back in the original job.

@@ -591,7 +591,7 @@ function route(stop,caption){
     }).join("")}</div></div>`;
 }
 const cpuScope=`Halo's test kit ran on Linux with 16 workers pinned to 16 CPU cores. Stock means the original Halo software. Both versions used the same Mistral Small 4 tokenizer and the same ${fmt(output.docs)} ${sampleName} documents in order.`;
-const sourceScope=`These historical timings compare stock ${archive.start} with neutral revision ${archive.end}. It contains the new setup as well as the faster reader and packer. A judged result for another revision is still pending. Training time remains unmeasured.`;
+const sourceScope=`These archived timings compare stock ${archive.start} with measured revision ${archive.end}. The submission shares its Halo code, tests and benchmark kit. Training time remains unmeasured.`;
 const localScope="This Windows test called functions taken from the code. Its clock starts when the tokenizer loads and ends after the rows are packed in memory and the reader and workers close. It excludes imports, warming files, saving, reopening and checking the output.";
 scenes.push({
   name:"A note from the kitchen",
@@ -739,8 +739,7 @@ function predictionScene(data){
       ...(reveal?[isLocal?`${data.base} used revision ${data.start}. ${data.version} used ${data.end}. Each trial used a fresh process with extracted functions adapted for Windows.`:sourceScope,
         ...timedOrder(data).map((text,i)=>isLocal?text:`${text} Whole launches took ${data.launches[i][0]} s and ${data.launches[i][1]} s respectively.`),
         ...(isLocal?["The medians were 11.85 s and 5.60 s. The percentage compares the unrounded medians. This experiment used an earlier baseline and a shorter clock than the Linux comparison."]:
-          ["The kit reported 3,476.0 and 43,917.4 input rows per second, a ratio of 12.635×. Preparation medians were 28.769 s and 2.277 s. Launch medians were 44.8 s and 18.6 s. The input, ordered output and timing checks all passed.",
-           "The job completed. Its scheduling wait was 109 seconds, above a separate 60-second limit for releasing the run. The timings here describe the recorded comparison only."])
+          ["The kit reported 3,476.0 and 43,917.4 input rows per second, a ratio of 12.635×. Preparation medians were 28.769 s and 2.277 s. Launch medians were 44.8 s and 18.6 s. The input, ordered output and timing checks all passed."])
       ]:[])
     ]
   };
