@@ -3,6 +3,7 @@
 import logging
 import os
 from dataclasses import asdict
+from pathlib import Path
 from typing import Any
 
 from datasets import Dataset, DatasetDict
@@ -10,8 +11,16 @@ from datasets import Dataset, DatasetDict
 from halo.data.chat_render import resolve_final_turn_closers
 from halo.data.pipeline.coordinated_map import coordinated_pack, resolve_map_num_proc
 from halo.data.preprocessed.metadata import PreprocessedDatasetMetadata, PreprocessingConfig, is_chat_bake
+from halo.data.preprocessed.packed_arrow import save_packed_arrow, supports_packed_arrow_publication
+from halo.data.preprocessed.qwen3_native import LocalQwen3Tokenizer, Qwen3EncoderBuild
 from halo.data.preprocessed.shard_index import SHARD_INDEX_FILE, ShardIndex, ShardInfo, write_stamped_sidecar
-from halo.data.preprocessed.tokenization import resolve_label_eos_token_ids, tokenize_dataset, tokenize_vlm_dataset
+from halo.data.preprocessed.streaming_parquet import stream_packed_parquet
+from halo.data.preprocessed.tokenization import (
+    resolve_label_eos_token_ids,
+    tokenize_dataset,
+    tokenize_packed_qwen3_text,
+    tokenize_vlm_dataset,
+)
 from halo.data.sources.paths import METADATA_FILE, eval_split_name
 from halo.data.vlm_detection import carried_image_columns
 from halo.model_loading.tokenizer_setup import resolve_tokenizer
@@ -123,12 +132,20 @@ def _tokenize_splits(
     tokenizer_or_processor: Any,
     config: PreprocessingConfig,
     eos_token_ids: frozenset[int] | None,
-) -> dict[str, Dataset]:
+    packed_output_dir: str | None,
+) -> tuple[dict[str, Dataset], set[str]]:
     tokenize = tokenize_vlm_dataset if config.is_vlm else tokenize_dataset
     tokenized = {}
+    direct_splits = set()
     for split, split_data in splits.items():
         if split_data is None:
             continue
+        if packed_output_dir is not None:
+            rows = tokenize_packed_qwen3_text(split_data, tokenizer_or_processor, config, split, packed_output_dir)
+            if rows is not None:
+                tokenized[split] = rows
+                direct_splits.add(split)
+                continue
         rows = tokenize(split_data, tokenizer_or_processor, config, split, eos_token_ids=eos_token_ids)
         if config.pack_sequences:
             rows = coordinated_pack(
@@ -139,7 +156,7 @@ def _tokenize_splits(
                 num_proc=resolve_map_num_proc(config.num_proc),
             )
         tokenized[split] = rows
-    return tokenized
+    return tokenized, direct_splits
 
 
 def _has_pixel_values(tokenized: dict[str, Dataset], config: PreprocessingConfig) -> bool:
@@ -161,7 +178,11 @@ def _has_pixel_values(tokenized: dict[str, Dataset], config: PreprocessingConfig
 
 
 def _write_artifact(
-    splits: dict[str, Dataset], metadata: PreprocessedDatasetMetadata, config: PreprocessingConfig, output_dir: str
+    splits: dict[str, Dataset],
+    metadata: PreprocessedDatasetMetadata,
+    config: PreprocessingConfig,
+    output_dir: str,
+    direct_splits: set[str],
 ) -> dict[str, ShardIndex] | None:
     """Save the splits, sharded at ``num_shards > 1``, then the stamp; returns a sharded artifact's shard indices."""
     os.makedirs(output_dir, exist_ok=True)
@@ -174,6 +195,8 @@ def _write_artifact(
             shard_indices[split] = index
             write_stamped_sidecar(os.path.join(output_dir, split, SHARD_INDEX_FILE), index)
         _warn_on_shard_count_ceiling(shard_indices, config.num_shards)
+    elif direct_splits:
+        save_packed_arrow(splits, output_dir, direct_splits)
     else:
         # No shard index: every rank loads the whole dataset and its DataLoader splits by DP rank, at any DP size.
         DatasetDict(splits).save_to_disk(output_dir)
@@ -188,6 +211,8 @@ def preprocess_dataset(
     tokenizer_or_processor: Any,
     config: PreprocessingConfig,
     output_dir: str | None = None,
+    *,
+    publish_packed_arrow: bool = False,
 ) -> dict[str, Any]:
     """Returns the baked ``train``/``test`` splits, ``metadata`` and, when sharded, ``shard_indices``."""
     _reject_unconsumed_image_columns(dataset, config)
@@ -208,7 +233,48 @@ def preprocess_dataset(
         resolve_label_eos_token_ids(config, tokenizer) if is_chat_bake(config.mode, config.is_vlm) else None
     )
     splits = {"train": train_data, "test": test_data}
-    tokenized = _tokenize_splits(splits, tokenizer_or_processor, config, eos_token_ids)
+    direct_publication = (
+        publish_packed_arrow
+        and config.num_shards == 1
+        and isinstance(tokenizer, LocalQwen3Tokenizer)
+        and resolve_map_num_proc(config.num_proc) > 1
+        and supports_packed_arrow_publication()
+    )
+    tokenized, direct_splits = _tokenize_splits(
+        splits, tokenizer_or_processor, config, eos_token_ids, output_dir if direct_publication else None
+    )
+    return _finish_preprocessing(
+        tokenized, tokenizer, tokenizer_or_processor, config, eos_token_ids, output_dir, direct_splits
+    )
+
+
+def preprocess_local_parquet(
+    source: str,
+    tokenizer: LocalQwen3Tokenizer,
+    config: PreprocessingConfig,
+    output_dir: str,
+    scratch: Path,
+    *,
+    encoder_build: Qwen3EncoderBuild | None = None,
+) -> PreprocessedDatasetMetadata | None:
+    """Publish the streamed train split using the same metadata and validation as the standard bake."""
+    rows = stream_packed_parquet(source, tokenizer, config, output_dir, scratch, encoder_build=encoder_build)
+    if rows is None:
+        return None
+    return _finish_preprocessing({"train": rows}, tokenizer, tokenizer, config, None, output_dir, {"train"})[
+        "metadata"
+    ]
+
+
+def _finish_preprocessing(
+    tokenized: dict[str, Dataset],
+    tokenizer: Any,
+    tokenizer_or_processor: Any,
+    config: PreprocessingConfig,
+    eos_token_ids: frozenset[int] | None,
+    output_dir: str | None,
+    direct_splits: set[str],
+) -> dict[str, Any]:
     metadata = PreprocessedDatasetMetadata(
         model_name=config.model_name_or_path,
         tokenizer_vocab_size=len(tokenizer),
@@ -233,7 +299,7 @@ def preprocess_dataset(
     )
     result = {**tokenized, "metadata": metadata}
     if output_dir is not None:
-        shard_indices = _write_artifact(tokenized, metadata, config, output_dir)
+        shard_indices = _write_artifact(tokenized, metadata, config, output_dir, direct_splits)
         if shard_indices is not None:
             result["shard_indices"] = shard_indices
     return result

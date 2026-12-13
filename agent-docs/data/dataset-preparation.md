@@ -77,6 +77,35 @@ Over-length rows are dropped in `chat` and `--is_vlm` mode. `--mode text` instea
 truncates each document to `--max_length` (reserving the last slot for the appended EOS), unless
 `--pack_sequences` is set.
 
+Packed raw text with appended EOS can use a native byte-level splitter and BPE encoder for the
+supported Qwen3 tokenizer state. Halo checks the live tokenizer and uses the ordinary text processor
+for other states and configurations. The native path builds with the image's C compiler inside
+the bake and produces the same token IDs. The encoder reads its vocabulary and merge ranks
+from the verified tokenizer snapshot. An immutable index compares the complete bytes and length of
+short vocabulary entries. The ASCII word scan can supply those bytes directly to the lookup.
+A non-ASCII character that can extend the word goes through the Unicode splitter.
+Forked workers share the read-only tables.
+Spawned workers verify the scratch tokenizer snapshot, Unicode classes and compiled encoder before using them.
+Each bake checks the character classes against the live tokenizer and rescans any block whose candidate classes disagree.
+Native byte inspection selects the NFC backend. Text from the Unicode 3.2 BMP repertoire can use the
+host's NFC normalizer. Other text retains the tokenizer's NFC normalizer. The encoder strictly decodes
+flagged rows and recognizes added tokens in the source text before either normalization path.
+The encoder reads unchanged text from Arrow UTF-8 buffers. Added tokens and oversized rows use the ordinary tokenizer.
+For an unchanged supported local tokenizer bundle, the packed text CLI verifies its files and builds
+native tables directly from the serialized tokenizer. Splits that need the ordinary tokenizer load it
+from the same verified files, so the bake uses one vocabulary even if the source directory changes.
+Tokenizer overrides go through the ordinary loader. A local streamed Parquet bake with at least three
+available CPUs starts compiling the two native sources after verifying the small configuration files.
+Compilation overlaps the snapshot read and live Unicode checks, and finishes before workers start.
+
+An unsharded local bake with these verified assets can tokenize and pack each document group in one worker.
+On Linux with datasets 5.0.1, multiple workers, and nonempty text rows in source order, the workers write the
+saved Arrow streams directly in the staged dataset. Each stream keeps its source group order, and finished groups
+release input capacity even when another stream is still writing. The packing groups and saved document boundaries
+stay the same. For streamed best-fit-decreasing packing, the encoder checks the whole document and stops native
+BPE after the complete pretoken that reaches the packing width. Packing keeps the same token prefix, including EOS
+when it fits. A group that fits one native ID buffer copies its token spans directly into its assigned bins in output order.
+
 If dropping empties a split the script raises and names the usual cause: a wrong
 `--conversation_field`, or an `--assistant_message_template` that does not match the rendered
 assistant turn. The same two causes are caught again after the label bake, where a probe of the first
@@ -198,6 +227,18 @@ artifact would carry `is_vlm: true` over rows holding no pixels, which training 
 
 ## Output structure
 
+On Linux, unsharded local packed text bakes with the verified native Qwen3 tokenizer can stream a
+single local Parquet file into packing workers. The reader decodes all columns in file order and
+hands only the text to workers in the standard packing batches, within a bounded input window.
+With spare CPUs, a flat Snappy text column in a single row group can use two decoding lanes.
+The first batch is decoded serially and starts the packing pool before the lanes start.
+The other columns still use the ordinary Arrow reader. Unsupported page layouts and batches
+that exceed the decoder's memory limits use ordinary Parquet decoding.
+The file writer can stage one text batch while the reader decodes the next group. Staged input
+counts toward the same batch and byte limits as input handed to the workers.
+Workers append batches to staged Arrow streams in source order. A schema cast, a requested
+holdout, or a null or empty text row uses the standard loader.
+
 `--num_shards 1` (the default) writes a `DatasetDict.save_to_disk` directory with no shard index;
 every rank loads it whole and the DataLoader splits the rows by data-parallel rank:
 
@@ -265,7 +306,7 @@ A second run to an output exits before the input loads while another bakes it wi
 (the lock sits beside the scratch directory). Bakes of one output from hosts with different caches are not
 serialized.
 
-Each tokenize, filter, label and pack step writes a full copy of the corpus. The tool writes them to a
+Separate tokenize, filter, label and pack steps write a full copy of the corpus. The tool writes them to a
 scratch directory under `HF_DATASETS_CACHE`, removed when the bake ends, so peak disk there is those
 copies, plus the baked dataset for an S3 or Hub output. The directory is named after `--output`, so a rerun to the same
 output first removes the copies a killed bake left there. Completion-only labels are stored at the integer

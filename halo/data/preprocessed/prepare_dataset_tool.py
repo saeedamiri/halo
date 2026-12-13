@@ -2,12 +2,14 @@
 arguments, input, staging and the publish to a local path, S3 or the Hub."""
 
 import contextlib
+import functools
 import hashlib
 import logging
 import os
 import shutil
 import sys
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from accelerate import PartialState
 from datasets import Dataset, DatasetDict
@@ -20,8 +22,11 @@ from halo.checkpoint.atomic import DISPLACED_SUFFIX, clear_staging_path
 from halo.data.collators.collator_rules import reject_unpackable_family
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS
 from halo.data.pipeline.coordinated_map import dataset_num_proc_override, ensure_cache_dir, scratch_dataset_maps
-from halo.data.preprocessed.metadata import PreprocessingConfig
-from halo.data.preprocessed.preparation import preprocess_dataset
+from halo.data.preprocessed.metadata import PreprocessedDatasetMetadata, PreprocessingConfig
+from halo.data.preprocessed.preparation import preprocess_dataset, preprocess_local_parquet
+from halo.data.preprocessed.qwen3_native import LocalQwen3Tokenizer, Qwen3EncoderBuild, load_local_qwen3_tokenizer
+from halo.data.preprocessed.streaming_parquet import resolve_local_packed_parquet
+from halo.data.preprocessed.tokenization import can_use_local_qwen3_assets
 from halo.data.render_columns import reject_missing_render_column
 from halo.data.sources.loading import load_dataset_from_source, split_train_test
 from halo.data.sources.paths import EVAL_SPLIT_NAMES, METADATA_FILE, parse_dataset_destination, parse_s3_uri
@@ -81,9 +86,10 @@ def apply_tokenizer_overrides(tokenizer, config: PreprocessingConfig) -> None:
         tokenizer.pad_token = tokenizer.eos_token
 
 
-def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
+def load_tokenizer(config: PreprocessingConfig, snapshot_path: Path | None = None) -> PreTrainedTokenizer:
     logger.info(f"Loading tokenizer from {config.model_name_or_path}")
-    tokenizer = AutoTokenizer.from_pretrained(config.model_name_or_path, trust_remote_code=config.trust_remote_code)
+    source = snapshot_path if snapshot_path is not None else config.model_name_or_path
+    tokenizer = AutoTokenizer.from_pretrained(source, trust_remote_code=config.trust_remote_code)
     apply_tokenizer_overrides(tokenizer, config)
 
     logger.info(f"Tokenizer vocab size: {len(tokenizer)}")
@@ -91,6 +97,21 @@ def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
     logger.info(f"EOS token: {tokenizer.eos_token}")
 
     return tokenizer
+
+
+def _load_text_bake_tokenizer(
+    config: PreprocessingConfig, encoder_build: Qwen3EncoderBuild | None = None
+) -> PreTrainedTokenizer | LocalQwen3Tokenizer:
+    if can_use_local_qwen3_assets(config):
+        assets = load_local_qwen3_tokenizer(
+            config.model_name_or_path, functools.partial(load_tokenizer, config), encoder_build=encoder_build
+        )
+        if assets is not None:
+            logger.info("Using verified local tokenizer files from %s", config.model_name_or_path)
+            return assets
+    if encoder_build is not None:
+        encoder_build.close()
+    return load_tokenizer(config)
 
 
 def load_vlm_processor(config: PreprocessingConfig):
@@ -258,17 +279,34 @@ def bake_scratch_path(destination: str) -> str:
 
 
 def bake(
-    dataset: DatasetDict, tokenizer_or_processor, config: PreprocessingConfig, output_dir: str, scratch: str
+    dataset: DatasetDict,
+    tokenizer_or_processor,
+    config: PreprocessingConfig,
+    output_dir: str,
+    scratch: str,
+    *,
+    local: bool = False,
 ) -> None:
     """Every intermediate map writes ``scratch``, cleared of a killed bake's first and removed afterwards, since no
     later run re-reads them."""
     logger.info(f"Processing dataset into {output_dir}")
     shutil.rmtree(scratch, ignore_errors=True)
+    packed_output = (
+        {"publish_packed_arrow": True} if local and isinstance(tokenizer_or_processor, LocalQwen3Tokenizer) else {}
+    )
     with scratch_dataset_maps(scratch):
         metadata = preprocess_dataset(
-            dataset=dataset, tokenizer_or_processor=tokenizer_or_processor, config=config, output_dir=output_dir
+            dataset=dataset,
+            tokenizer_or_processor=tokenizer_or_processor,
+            config=config,
+            output_dir=output_dir,
+            **packed_output,
         )["metadata"]
 
+    _report_bake(metadata, config)
+
+
+def _report_bake(metadata: PreprocessedDatasetMetadata, config: PreprocessingConfig) -> None:
     logger.info("=" * 60)
     logger.info("Preprocessing Complete")
     logger.info("=" * 60)
@@ -325,7 +363,8 @@ def run_dataset_preparation(args: PrepareDatasetArguments, config: Preprocessing
 
     # The parsed key, not args.output: the parser strips a file:// prefix and an S3 key's trailing slashes, so every
     # spelling of one output takes one lock.
-    if output_type == "local":
+    local = output_type == "local"
+    if local:
         destination = os.path.abspath(output_key)
     elif output_type == "s3":
         destination = f"s3://{output_bucket}/{output_key}"
@@ -339,22 +378,48 @@ def run_dataset_preparation(args: PrepareDatasetArguments, config: Preprocessing
             f"Another prepare_dataset.py is baking {args.output}: two bakes of one output remove each other's scratch "
             "and staged output. Wait for it to finish, or bake to another --output."
         )
-    with held:
-        if output_type == "local":
+    with held, contextlib.closing(Qwen3EncoderBuild()) as encoder_build:
+        if local:
             staged = stage_local_output(destination, args.overwrite)
         else:
             staged = stage_remote_output(output_type, output_key, scratch, args)
-        tokenizer_or_processor = load_vlm_processor(config) if config.is_vlm else load_tokenizer(config)
-        dataset = load_input_dataset(args)
-        require_declared_columns(dataset, config, args.input)
+        allow_streaming = (
+            local
+            and not args.test_size
+            and config.num_shards == 1
+            and not any(getattr(config, knob) for knob in (*TEMPLATE_COLUMN_KNOBS, "images_field"))
+        )
+        early_encoder = (
+            allow_streaming
+            and can_use_local_qwen3_assets(config)
+            and not args.input.startswith("s3://")
+            and available_cpu_count() >= 3
+            and resolve_local_packed_parquet(args.input, config) is not None
+        )
+        tokenizer_or_processor = (
+            load_vlm_processor(config)
+            if config.is_vlm
+            else _load_text_bake_tokenizer(config, encoder_build if early_encoder else None)
+        )
         try:
-            bake(dataset, tokenizer_or_processor, config, staged, scratch)
-            if output_type == "local":
+            metadata = None
+            if allow_streaming and isinstance(tokenizer_or_processor, LocalQwen3Tokenizer):
+                metadata = preprocess_local_parquet(
+                    args.input, tokenizer_or_processor, config, staged, Path(scratch), encoder_build=encoder_build
+                )
+            if metadata is None:
+                encoder_build.close()
+                dataset = load_input_dataset(args)
+                require_declared_columns(dataset, config, args.input)
+                bake(dataset, tokenizer_or_processor, config, staged, scratch, local=local)
+            else:
+                _report_bake(metadata, config)
+            if local:
                 publish_local_output(staged, destination)
         except BaseException:
             shutil.rmtree(staged, ignore_errors=True)
             raise
-        if output_type != "local":
+        if not local:
             publish_remote_output(staged, output_type, output_key, args)
 
     logger.info("Done!")

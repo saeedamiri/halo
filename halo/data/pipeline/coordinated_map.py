@@ -52,7 +52,7 @@ logger = logging.getLogger(__name__)
 _scratch_cache_dir: str | None = None
 
 # The rows TRL's ``pack_dataset`` packs as one unit: its batched map leaves ``batch_size`` at the datasets default.
-_PACK_BATCH_ROWS = inspect.signature(Dataset.map).parameters["batch_size"].default
+PACK_BATCH_ROWS = inspect.signature(Dataset.map).parameters["batch_size"].default
 
 
 def _pack_wrapped_with_document_lengths(examples: pa.Table, seq_length: int) -> pa.Table:
@@ -76,6 +76,11 @@ _TRL_PACKERS = {
     "bfd_split": functools.partial(_pack_bfd, on_seq_length_overflow="split"),
     "wrapped": _pack_wrapped_with_document_lengths,
 }
+
+
+def pack_arrow_batch(batch: pa.Table, seq_length: int, strategy: str) -> pa.Table:
+    """Pack one complete document group using the same rules as the coordinated map."""
+    return _TRL_PACKERS[strategy](batch, seq_length)
 
 
 def dataset_num_proc_override() -> int | None:
@@ -520,11 +525,19 @@ def coordinated_map_and_filter(
     return filtered
 
 
-def _pack_batches(batch_starts: pa.Table, rows: Dataset, seq_length: int, strategy: str) -> pa.Table:
-    """Packed rows of each ``_PACK_BATCH_ROWS``-row batch from a ``batch_start``, packed alone as in TRL's map."""
-    packer = _TRL_PACKERS[strategy]
+def _pack_batches(
+    batch_starts: pa.Table,
+    rows: Dataset,
+    seq_length: int,
+    strategy: str,
+    tokenize_batch: Callable[[pa.Table], pa.Table] | None = None,
+) -> pa.Table:
+    """Packed rows of each ``PACK_BATCH_ROWS``-row batch from a ``batch_start``, packed alone as in TRL's map."""
     starts = batch_starts.column("batch_start").to_pylist()
-    return pa.concat_tables([packer(rows[start : start + _PACK_BATCH_ROWS], seq_length) for start in starts])
+    batches = (rows[start : start + PACK_BATCH_ROWS] for start in starts)
+    if tokenize_batch is not None:
+        batches = map(tokenize_batch, batches)
+    return pa.concat_tables([pack_arrow_batch(batch, seq_length, strategy) for batch in batches])
 
 
 def coordinated_pack(
@@ -533,10 +546,14 @@ def coordinated_pack(
     strategy: str = "bfd",
     split: str = "train",
     num_proc: int = DATASET_NUM_PROC,
+    *,
+    tokenize_batch: Callable[[pa.Table], pa.Table] | None = None,
+    packed_output_dir: str | None = None,
 ) -> Dataset:
     """COLLECTIVE: TRL's ``pack_dataset`` into a deterministic cache file the other ranks reuse. Workers pack whole
     batches, so rows match TRL's single-process pack at any worker count. The packed rows carry no ``attention_mask``:
-    the packing collator builds its own and drops it."""
+    the packing collator builds its own and drops it. ``tokenize_batch``, when supplied, converts a whole raw
+    batch to IDs without dropping rows. Its complete streams go to the requested staged output directory."""
     if strategy not in _TRL_PACKERS:
         raise ValueError(f"Invalid packing strategy {strategy!r}: TRL packs with one of {sorted(_TRL_PACKERS)}.")
     operation_name = f"packing the {split} split"
@@ -544,11 +561,19 @@ def coordinated_pack(
     # Wrapped rows once packed without ``seq_lengths``: a distinct name never serves those.
     cache_strategy = "wrapped_documents" if strategy == "wrapped" else strategy
     cache_file_name = packed_cache_file_name(documents, cache_strategy, seq_length, split)
+    if tokenize_batch is not None:
+        if _scratch_cache_dir is None or packed_output_dir is None:
+            raise ValueError("Tokenizing inside packing requires an isolated bake and its staged output directory.")
+        cache_file_name = os.path.join(packed_output_dir, "packed.arrow")
     # Workers split the map's input contiguously at any boundary, so its rows are the batches, never the documents.
-    batch_starts = Dataset.from_dict({"batch_start": list(range(0, len(dataset), _PACK_BATCH_ROWS))})
+    batch_starts = Dataset.from_dict({"batch_start": list(range(0, len(dataset), PACK_BATCH_ROWS))})
     num_proc = max(1, min(num_proc, len(batch_starts)))  # no idle worker, and no datasets warning about one
     pack = functools.partial(
-        _pack_batches, rows=documents.with_format("arrow"), seq_length=seq_length, strategy=strategy
+        _pack_batches,
+        rows=documents.with_format("arrow"),
+        seq_length=seq_length,
+        strategy=strategy,
+        tokenize_batch=tokenize_batch,
     )
     if _maps_in_workers(num_proc):
         pack = _PickledOnceCallable(pack, None, cache_file_name)
@@ -556,6 +581,8 @@ def coordinated_pack(
     def pack_rows(**operation_kwargs) -> Dataset:
         if not len(dataset):  # inside the work, so a rank's empty shard raises on every rank
             raise ValueError(f"Cannot pack the {split} split: it has no rows.")
+        if tokenize_batch is not None:
+            operation_kwargs["load_from_cache_file"] = False
         return batch_starts.with_format("arrow").map(
             pack, batched=True, batch_size=1, remove_columns=["batch_start"], desc=operation_name, **operation_kwargs
         )
@@ -564,6 +591,8 @@ def coordinated_pack(
         pack_rows, dataset=dataset, operation_name=operation_name, num_proc=num_proc, cache_file_name=cache_file_name
     )
     # TRL's own restore: the input's format, its format columns joined by the ones the packer added.
+    if tokenize_batch is not None:
+        return packed.with_format(None)
     source_format = documents.format
     added = [name for name in packed.column_names if name not in documents.column_names]
     return packed.with_format(

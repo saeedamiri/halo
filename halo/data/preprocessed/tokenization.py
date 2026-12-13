@@ -3,8 +3,11 @@
 import functools
 import logging
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
+import pyarrow as pa
+import pyarrow.compute as pc
 import torch
 from datasets import Dataset, Features
 from jinja2 import TemplateError
@@ -22,11 +25,24 @@ from halo.data.completion_spans import (
     resolve_span_bounds,
 )
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
-from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
+from halo.data.pipeline.coordinated_map import (
+    coordinated_filter,
+    coordinated_map,
+    coordinated_pack,
+    resolve_map_num_proc,
+)
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import build_chat_row_processor, build_text_row_processor, text_render_kwargs
 from halo.data.pipeline.vlm_rows import build_vlm_history
 from halo.data.preprocessed.metadata import PreprocessingConfig
+from halo.data.preprocessed.qwen3_native import (
+    QWEN3_TEXT_FEATURES,
+    LocalQwen3Tokenizer,
+    Qwen3TextPlan,
+    encode_qwen3_batch,
+    encode_qwen3_ids,
+    prepare_qwen3_text,
+)
 from halo.data.turn_markers import resolve_eos_token_ids, tokenize_response_template
 from halo.data.vlm_render import (
     VLM_GRID_COLUMNS,
@@ -43,6 +59,7 @@ from halo.model_loading.tokenizer_setup import (
     reject_unrendered_reasoning_effort,
     resolve_tokenizer,
 )
+from halo.runtime.ranks import get_global_world_size
 
 logger = logging.getLogger(__name__)
 
@@ -104,6 +121,26 @@ def resolve_label_eos_token_ids(config: PreprocessingConfig, tokenizer: PreTrain
     return resolve_eos_token_ids(tokenizer, hf_config, generation_config)
 
 
+def _report_split_rejections(
+    original_len: int,
+    filtered_len: int,
+    config: PreprocessingConfig,
+    split_name: str,
+    *,
+    stage: str,
+    cause: str,
+    context: str,
+) -> None:
+    if original_len > 0 and filtered_len == 0:
+        raise ValueError(
+            f"Every example in the '{split_name}' split was dropped during {stage} "
+            f"({original_len} → 0). The usual cause is {cause}, not max_length={config.max_length}. "
+            f"Inspect one raw example against the config."
+        )
+
+    report_rejected_rows(original_len, filtered_len, context)
+
+
 def _drop_rejected_rows(
     tokenized: Dataset,
     config: PreprocessingConfig,
@@ -113,7 +150,7 @@ def _drop_rejected_rows(
     cause: str,
     context: str,
 ) -> Dataset:
-    """Refuses a split that lost every row: a config error, and ``cause`` names the ones that apply to ``stage``."""
+    """Remove rejected rows and refuse a split that lost every row."""
     original_len = len(tokenized)
     tokenized = coordinated_filter(
         tokenized,
@@ -121,16 +158,9 @@ def _drop_rejected_rows(
         desc=f"filtering {split_name}",
         num_proc=resolve_map_num_proc(config.num_proc),
     )
-    filtered_len = len(tokenized)
-
-    if original_len > 0 and filtered_len == 0:
-        raise ValueError(
-            f"Every example in the '{split_name}' split was dropped during {stage} "
-            f"({original_len} → 0). The usual cause is {cause}, not max_length={config.max_length}. "
-            f"Inspect one raw example against the config."
-        )
-
-    report_rejected_rows(original_len, filtered_len, context)
+    _report_split_rejections(
+        original_len, len(tokenized), config, split_name, stage=stage, cause=cause, context=context
+    )
     return tokenized
 
 
@@ -215,9 +245,117 @@ def _bake_labels(
     )
 
 
+def _supports_qwen3_text(dataset: Dataset, config: PreprocessingConfig) -> bool:
+    if config.mode != "text" or not config.pack_sequences or not config.append_eos or config.tokenizer_backend != "hf":
+        return False
+    if get_global_world_size() != 1 or not len(dataset) or dataset.list_indexes():
+        return False
+    source_columns = dataset.column_names
+    source_format = dataset.format
+    if (
+        source_format["type"] is not None
+        or source_format["format_kwargs"]
+        or source_format["columns"] != source_columns
+        or config.text_field not in source_columns
+        or {"input_ids", "attention_mask"}.intersection(source_columns)
+    ):
+        return False
+    text_type = dataset.data.schema.field(config.text_field).type
+    return pa.types.is_string(text_type) or pa.types.is_large_string(text_type)
+
+
+def _tokenize_qwen3_text(
+    dataset: Dataset,
+    tokenizer: PreTrainedTokenizer | LocalQwen3Tokenizer,
+    config: PreprocessingConfig,
+    split_name: str,
+) -> Dataset | None:
+    if not _supports_qwen3_text(dataset, config):
+        return None
+
+    source_columns = dataset.column_names
+    num_proc = resolve_map_num_proc(config.num_proc)
+    with prepare_qwen3_text(tokenizer, num_proc=num_proc) as plan:
+        if plan is None:
+            return None
+        logger.info("Using native Qwen3 text tokenization for the %s split", split_name)
+        return coordinated_map(
+            dataset.with_format("arrow"),
+            encode_qwen3_batch,
+            desc=f"tokenizing {split_name}",
+            num_proc=num_proc,
+            batched=True,
+            remove_columns=list(source_columns),
+            features=QWEN3_TEXT_FEATURES,
+            fn_kwargs={"plan": plan, "text_field": config.text_field},
+            cache_key_extras=plan.cache_key,
+        ).with_format(None)
+
+
+def _tokenize_qwen3_pack_batch(batch: pa.Table, *, plan: Qwen3TextPlan, text_field: str) -> pa.Table:
+    return pa.table({"input_ids": encode_qwen3_ids(batch.column(text_field), plan=plan)})
+
+
+def tokenize_packed_qwen3_text(
+    dataset: Dataset,
+    tokenizer: LocalQwen3Tokenizer,
+    config: PreprocessingConfig,
+    split_name: str,
+    output_dir: str,
+) -> Dataset | None:
+    """Tokenize and pack the same document groups with one pool, or use the ordinary two-stage path."""
+    num_proc = resolve_map_num_proc(config.num_proc)
+    if num_proc < 2 or not _supports_qwen3_text(dataset, config):
+        return None
+    # Packing groups begin after rejection, so a dataset needing rejection runs both stages separately.
+    if dataset._indices is not None:
+        return None
+    texts = dataset.data.column(config.text_field)
+    if texts.null_count or pc.any(pc.equal(texts, "")).as_py():
+        return None
+    with prepare_qwen3_text(tokenizer, num_proc=num_proc) as plan:
+        if plan is None:
+            return None
+        split_output = Path(output_dir) / split_name
+        split_output.mkdir(parents=True, exist_ok=True)
+        logger.info("Using native Qwen3 text tokenization and packing for the %s split", split_name)
+        return coordinated_pack(
+            dataset.select_columns(config.text_field),
+            config.max_length,
+            config.packing_strategy,
+            split_name,
+            num_proc,
+            tokenize_batch=functools.partial(_tokenize_qwen3_pack_batch, plan=plan, text_field=config.text_field),
+            packed_output_dir=str(split_output),
+        )
+
+
+def can_use_local_qwen3_assets(config: PreprocessingConfig) -> bool:
+    """The serialized backend supplies every tokenizer field used by this ID-only bake."""
+    return (
+        config.pack_sequences
+        and config.mode == "text"
+        and config.append_eos
+        and config.tokenizer_backend == "hf"
+        and not config.is_vlm
+        and not config.train_on_completions_only
+        and not config.trust_remote_code
+        and all(
+            value is None
+            for value in (
+                config.pad_token,
+                config.eos_token,
+                config.bos_token,
+                config.chat_template,
+                config.reasoning_effort_field,
+            )
+        )
+    )
+
+
 def tokenize_dataset(
     dataset: Dataset,
-    tokenizer: PreTrainedTokenizer,
+    tokenizer: PreTrainedTokenizer | LocalQwen3Tokenizer,
     config: PreprocessingConfig,
     split_name: str = "train",
     *,
@@ -226,31 +364,38 @@ def tokenize_dataset(
     """Input_ids and attention_mask, plus labels under ``train_on_completions_only``; resolves unset terminators.
     Refuses ``reasoning_effort_field`` under a template that renders no level, as run setup does, since a run training
     the baked rows renders none of them."""
-    reject_unrendered_reasoning_effort(tokenizer, config.reasoning_effort_field)
-    tokenizer = resolve_tokenizer_backend(tokenizer, config.tokenizer_backend)
+    if isinstance(tokenizer, LocalQwen3Tokenizer) and not can_use_local_qwen3_assets(config):
+        tokenizer = tokenizer.stock
+    if not isinstance(tokenizer, LocalQwen3Tokenizer):
+        reject_unrendered_reasoning_effort(tokenizer, config.reasoning_effort_field)
+        tokenizer = resolve_tokenizer_backend(tokenizer, config.tokenizer_backend)
     if config.mode != "text" and eos_token_ids is None:
         eos_token_ids = resolve_label_eos_token_ids(config, tokenizer)
 
     logger.info(f"Tokenizing {split_name} split ({len(dataset)} examples)...")
-    tokenized = coordinated_map(
-        dataset,
-        _row_processor(config, tokenizer, eos_token_ids),
-        desc=f"tokenizing {split_name}",
-        num_proc=resolve_map_num_proc(config.num_proc),
-        # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
-        remove_columns=list(dataset.column_names),
-    )
-    tokenized = _drop_rejected_rows(
-        tokenized,
-        config,
-        split_name,
-        stage="tokenization",
-        cause=(
+    tokenized = _tokenize_qwen3_text(dataset, tokenizer, config, split_name)
+    rejection = {
+        "stage": "tokenization",
+        "cause": (
             "a wrong field name (check conversation_field / text_field) or an "
             "assistant_message_template that does not match the rendered assistant turn"
         ),
-        context=f"tokenization of '{split_name}' (rows over max_length={config.max_length})",
-    )
+        "context": f"tokenization of '{split_name}' (rows over max_length={config.max_length})",
+    }
+    if tokenized is None:
+        if isinstance(tokenizer, LocalQwen3Tokenizer):
+            tokenizer = tokenizer.stock
+        tokenized = coordinated_map(
+            dataset,
+            _row_processor(config, tokenizer, eos_token_ids),
+            desc=f"tokenizing {split_name}",
+            num_proc=resolve_map_num_proc(config.num_proc),
+            # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
+            remove_columns=list(dataset.column_names),
+        )
+        tokenized = _drop_rejected_rows(tokenized, config, split_name, **rejection)
+    else:
+        _report_split_rejections(len(dataset), len(tokenized), config, split_name, **rejection)
     tokenized = _bake_labels(tokenized, tokenizer, config, split_name, eos_token_ids)
     _reject_fully_masked_labels(tokenized, split_name)
     return tokenized
