@@ -148,6 +148,8 @@ capture() {
 
 This step checks the hand-in commit inside the pinned public image. The runtime probe checks installed Triton distribution metadata and the imported module version independently. PyTorch CUDA is the CUDA release used to build PyTorch. The probe also exercises a BF16 operation on the one visible H200. The registered device test runs under `torchrun` with one rank. Timing starts only after Ruff, both CPU test invocations and all four device checks pass, and the device launcher exits zero.
 
+The host launcher uses the image's original entrypoint and inherits its compiler environment. If Triton reports a missing `cuda.h` on first launch, check that the entrypoint runs and that the child process inherits the image's CUDA and compiler include paths, including any `CPATH` or `C_INCLUDE_PATH` it sets. An empty environment can drop those paths. Keep the pinned image and rerun the device check before timing.
+
 ```bash
 capture preflight run_image "$source_repo" "$work/preflight" bash -euc '
   test "$(git rev-parse HEAD)" = "$1"
@@ -288,7 +290,7 @@ printf 'Full comparison exit %s\n' "$sweep_status"
 
 ### Check the evidence
 
-Regenerate the report inside the image from the frozen candidate and the retained `result.json`. The host check compares the entire report byte for byte and checks the image identity, source and device preflight, clocks, full sweep and batch digests. At batch `1`, expect BF16 at `1024` and `2048`, 180 FP8 projections at `4096` and 108 at longer lengths that fit. A BF16 fallback warning on a selected shape invalidates its FP8 coverage even when loss passes.
+Regenerate the report inside the image from the frozen candidate and the retained `result.json`. The host check compares the entire report byte for byte and checks the image identity, source preflight, clocks, full sweep and batch digests. Keep the `RUNTIME` line in `preflight.log` and the structured device result in both `preflight.log` and `preflight/device-check.log`. At batch `1`, expect BF16 at `1024` and `2048`, 180 FP8 projections at `4096` and 108 at longer lengths that fit. A BF16 fallback warning on a selected shape invalidates its FP8 coverage even when loss passes.
 
 Each phase clock records UTC to the microsecond, with a reading of the monotonic clock before and after each UTC reading. The checker requires both clocks to agree within that sampling interval and timestamp precision. It counts the larger duration, rounded up to whole seconds. If a clock is missing or disagrees, repeat the timed procedure on a host with a stable clock.
 
@@ -370,6 +372,26 @@ def console(name):
     return log
 
 
+def check_record(lines, tag, expected, source):
+    def unique_fields(items):
+        fields = {}
+        for key, value in items:
+            assert key not in fields, f'{source}: duplicate {tag} field {key!r}'
+            fields[key] = value
+        return fields
+
+    prefix = f'{tag} '
+    records = [line for line in lines if line == tag or line.startswith(prefix)]
+    assert len(records) == 1, f'{source}: expected one {tag} record'
+    try:
+        record = json.loads(records[0].removeprefix(prefix), object_pairs_hook=unique_fields)
+    except ValueError as error:
+        raise AssertionError(f'{source}: malformed {tag} record') from error
+    assert json.dumps(record, sort_keys=True) == json.dumps(expected, sort_keys=True), (
+        f'{source}: {tag} record differs from the expected fields and values'
+    )
+
+
 def check_log(directory, revision, tokens):
     path = directory / 'launch.log'
     log = path.read_text(encoding='utf-8', errors='replace')
@@ -414,10 +436,30 @@ for name in ('preflight', 'cold-stock', 'warm-stock', 'cold-candidate', 'warm-ca
 preflight = console('preflight')
 for marker in (
     f'HAND_IN_COMMIT={hand_in}', 'CHECK: Ruff passed', 'CHECK: CPU conventions passed',
-    'CHECK: Qwen3 FP8 CPU tests passed', 'CHECK: pinned runtime passed', 'DEVICE_EXIT=0',
+    'CHECK: Qwen3 FP8 CPU tests passed', 'CHECK: pinned runtime passed',
     'CHECK: Qwen3 FP8 device checks passed',
 ):
     assert marker in preflight, marker
+check_record(preflight, 'RUNTIME', {
+    'python': [3, 12], 'halo_dist': '1.3.0', 'torch': '2.11.0+cu130', 'torch_cuda': '13.0',
+    'triton_dist': '3.6.0+git5d72932fc5.nv26.3', 'triton_import': '3.6.0',
+    'liger_dist': '0.8.4', 'transformers': '5.24.1',
+}, 'preflight.log')
+assert [line for line in preflight if line.startswith('DEVICE_EXIT=')] == ['DEVICE_EXIT=0'], (
+    'preflight.log: expected one DEVICE_EXIT=0 record'
+)
+device_path = work / 'preflight' / 'device-check.log'
+assert device_path.is_file(), f'{device_path}: missing device log'
+device = device_path.read_text(encoding='utf-8', errors='replace').splitlines()
+device_exit_line = preflight.index('DEVICE_EXIT=0')
+assert device and preflight[device_exit_line - len(device):device_exit_line] == device, (
+    'preflight.log: retained device log differs from the output before DEVICE_EXIT=0'
+)
+assert not any('SKIP:' in line for line in device), f'{device_path}: device check skipped'
+checks = dict.fromkeys(('cast_layouts', 'nonfinite_cast_layouts', 'nonfinite_products', 'sft_projections'), True)
+device_pass = {'status': 'pass', 'checks': checks, 'metrics': {}}
+check_record(device, '__HALO_TEST_RESULT__', device_pass, 'device-check.log')
+check_record(preflight, '__HALO_TEST_RESULT__', device_pass, 'preflight.log device output')
 image_record = (work / 'image.txt').read_text(encoding='ascii').splitlines()
 assert image_record and image_record[0] == f'linux/amd64 {image_config}', 'Image configuration differs'
 assert image in image_record[1:], 'Image manifest differs'
