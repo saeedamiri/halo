@@ -1,27 +1,39 @@
-# Qwen3-4B data preparation
+# Qwen3-4B packed data preparation
 
-- Track `opt-hf`, category `data-processing`
-- Model `Qwen/Qwen3-4B-Instruct-2507`
-- Reference row `qwen3-4b-data-processing-cpu16`
-- Team lead @saeedamiri
-- Planned public fork branch [`submit/opt-hf`](https://github.com/saeedamiri/halo/tree/submit/opt-hf)
-- [Writeup](https://huggingface.co/spaces/Saeied/halo-qwen)
+| | |
+| --- | --- |
+| Track | `opt-hf` |
+| Model | `Qwen/Qwen3-4B-Instruct-2507` |
+| Category | `data-processing` |
+| Reference row | `qwen3-4b-data-processing-cpu16` |
+| Team lead | @saeedamiri |
+| Best-use tracks | None |
+| Final branch | [`submit/opt-hf`](https://github.com/saeedamiri/halo/tree/submit/opt-hf) |
+| Writeup | [Hugging Face Space](https://huggingface.co/spaces/Saeied/halo-qwen) |
 
 ## What changed
 
-Halo streams eligible local Parquet text through a native Qwen3 tokenizer and packer. Each worker tokenizes and packs its document groups before writing Arrow output in source order. The path verifies tokenizer assets before using them and preserves the stock token IDs and packed document boundaries. Unsupported inputs use Halo's standard preparation path.
+The preparation path verifies the Qwen3 tokenizer and streams local Parquet text to native tokenization and packing workers. It writes packed Arrow batches in source group order. Inputs outside native coverage use the standard path.
 
 ## Result
 
-The matched FineWeb-Edu comparison against `d1828363` and the cold command duration are pending. The manifest leaves measured values empty. This entry covers offline data preparation. Training step time and full training duration are unmeasured.
+Median preparation throughput rose from **3,714.4 to 91,659.0 input rows/s**, a **24.676×** gain on the whole FineWeb-Edu sample. Three timed launches per side used 16 CPU cores on a single RTX 6000 PRO node with CUDA masked. The four reference checks passed, and the reopened Arrow outputs matched in order. [Official report](artifacts/qwen3-4b-data-processing-cpu16/official-report.txt)
 
-## Reproduction
+## Reproduce
 
 ```bash
-python -B scripts/benchmarks/reference/compare.py measure qwen3-4b-data-processing-cpu16
+python scripts/benchmarks/reference/compare.py measure qwen3-4b-data-processing-cpu16
 ```
 
-Run on each clean checkout in the Halo 1.3.0 image with separate scratch roots. The entry uses Halo's unmodified reference kit, the public Qwen3 tokenizer snapshot, and the `sample-10BT` subset of FineWeb-Edu. See the [reproduction guide](GOLDEN_SOLUTION.md) for the comparison and its checks.
+Run the command from each clean checkout in the Halo 1.3.0 image with separate empty caches. The stock and optimized commands took about 1.18 and 0.75 minutes, including downloads. [Reproduction and evidence](GOLDEN_SOLUTION.md)
+
+## What it builds on
+
+The benchmark uses Halo's stock reference kit, the public Qwen3 tokenizer and FineWeb-Edu. The manifest declares no additional work under `builds_on`.
+
+## Limits
+
+Training follows the stock BF16 path. Training step time and full-run gain are unmeasured. The in-image CPU conventions run reported nine failures and logged offline cache errors. The cause of the failures remains unverified. [Test results](artifacts/qwen3-4b-data-processing-cpu16/checks.json)
 
 ## Acknowledgment
 
