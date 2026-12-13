@@ -107,7 +107,7 @@ partner:
 final_review: false
 trajectories: []
 builds_on: []
-writeup: ""
+writeup: "https://huggingface.co/spaces/Saeied/halo-qwen"
 artifacts:
   - "competition/artifacts/qwen3-4b-sft-1gpu/"
 agents: []

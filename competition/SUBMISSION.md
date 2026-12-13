@@ -8,7 +8,7 @@
 - Reference row `qwen3-4b-sft-1gpu`
 - Best-use tracks none
 - Team lead @saeedamiri
-- Branch of the public fork that holds the final code <!-- pending -->
+- Planned public fork branch [`submit/opt-hf`](https://github.com/saeedamiri/halo/tree/submit/opt-hf)
 
 ## What changed and why
 
