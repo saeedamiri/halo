@@ -57,22 +57,20 @@ def test_local_publish_replaces_an_existing_dataset_on_success(tmp_path):
 
 
 def _stub_main(monkeypatch, tmp_path, output: str, preprocess, overwrite: bool = True) -> None:
-    """``main()`` on ``output`` with everything but the bake's placement and the publish stubbed."""
-    args = types.SimpleNamespace(
-        input="in",
-        output=output,
-        overwrite=overwrite,
-        verbose=False,
-        dry_run=False,
-        private=False,
-        allow_cross_document_linear_attention=False,
-    )
-    config = types.SimpleNamespace(
-        pack_sequences=False, is_vlm=False, model_name_or_path="model", max_length=8, num_shards=1
-    )
+    """Set CLI arguments and stub data loading and preprocessing for the publication tests."""
+    argv = [
+        "prepare_dataset.py",
+        "--input=in",
+        f"--output={output}",
+        "--model_name_or_path=model",
+        "--mode=text",
+        "--max_length=8",
+    ]
+    if overwrite:
+        argv.append("--overwrite")
+    monkeypatch.setattr(sys, "argv", argv)
     monkeypatch.setenv("HF_DATASETS_CACHE", str(tmp_path / "datasets_cache"))
     monkeypatch.setattr(prepare_dataset_tool, "PartialState", lambda: types.SimpleNamespace(num_processes=1))
-    monkeypatch.setattr(prepare_dataset, "parse_args", lambda: (args, config))
     monkeypatch.setattr(prepare_dataset_tool, "load_tokenizer", lambda config: object())
     monkeypatch.setattr(prepare_dataset_tool, "load_input_dataset", lambda args: DatasetDict())
     monkeypatch.setattr(prepare_dataset_tool, "require_declared_columns", lambda *a: None)
