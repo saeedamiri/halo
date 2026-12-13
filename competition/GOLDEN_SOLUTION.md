@@ -10,7 +10,7 @@ Run the stock comparison on one node with a fresh directory on mounted scratch. 
 
 ```bash
 scratch=$(mktemp -d "${HALO_DATA_ROOT:?set HALO_DATA_ROOT to mounted scratch}/qwen3-cpu16.XXXXXX")
-python -B scripts/benchmarks/reference/compare.py run qwen3-4b-data-processing-cpu16 --root "$scratch" --out "$scratch/result"
+python -B scripts/benchmarks/reference/compare.py run qwen3-4b-data-processing-cpu16 --base d18283633f241412d888c2d9a3c3858698be38bd --root "$scratch" --out "$scratch/result"
 python -B scripts/benchmarks/reference/compare.py report "$scratch/result"
 ```
 
