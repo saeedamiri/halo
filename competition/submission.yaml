@@ -111,7 +111,7 @@ writeup: ""
 artifacts:
   - "competition/artifacts/qwen3-4b-sft-1gpu/"
 agents: []
-notes: "The pinned H200 result measured ad84ca3182692d1cab06117002dcdc6edae4b8a0. See competition/GOLDEN_SOLUTION.md for archived replay and reproduction. The stock fit search took 33m 53s from job start before paired measurements, and interpretation of the 30-minute job-start rule is pending."
+notes: "The pinned H200 result measured ad84ca3182692d1cab06117002dcdc6edae4b8a0. See competition/GOLDEN_SOLUTION.md for archived replay and reproduction. The stock fit search ended 33m 53s after job start, before any paired measurements. Eligibility under the 30-minute job-start rule is pending."
 limitations: "The gain is a steady-window rate for this row. Full training duration and downstream quality are unmeasured. Both 32k aliases are OOM, small batch-1 shapes fall back to BF16, and FP8 loss agreement is tolerance-based. The 2.543-minute command time is the cold candidate at 4k batch 1, rounded up."
 extra:
   model: "Qwen/Qwen3-4B-Instruct-2507"

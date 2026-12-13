@@ -16,7 +16,7 @@ Halo casts selected matrix operands into row and column FP8 layouts in one pass 
 
 ## Result
 
-On one H200, the stock kit reports **15,588.7 → 17,329.7 tokens/s/GPU (+11.17%)** across the paired steady windows. Both sides used the same UltraChat batches, seed 42, 100 updates and three interleaved repeats per point.
+On one H200, the rate across paired steady windows rose from **15,588.7 to 17,329.7 tokens/s/GPU**, a stock kit gain of 11.17%. Both sides used the same UltraChat batches, seed 42, 100 updates and three interleaved repeats per point.
 
 | Sequence | Batch | Stock tokens/s/GPU | FP8 candidate tokens/s/GPU |
 | --- | ---: | ---: | ---: |
