@@ -76,8 +76,10 @@ notes: >-
 limitations: >-
   The result covers offline packed raw-text preparation. Training uses the stock BF16 path. Training step time
   and full training duration are unmeasured. Ruff and all 72 focused data tests passed. The in-image offline CPU
-  conventions run reported 9 failures, 759 passes and 4 skips. It logged offline cache errors. The cause of the
-  failures remains unverified.
+  conventions run reported 9 failures, 759 passes and 4 skips. A stock control in the same pinned image reproduced
+  the 9 missing-cache failures. The follow-up release check seeded public fixtures and cleared the inherited MKL
+  thread override. Ruff, 772 CPU convention tests, 4213 subtests and 94 focused CPU data tests passed with zero
+  skips. See release-checks.md in the artifact directory for the commands and earlier outcomes.
 extra:
   model: "Qwen/Qwen3-4B-Instruct-2507"
   reference_row: "qwen3-4b-data-processing-cpu16"

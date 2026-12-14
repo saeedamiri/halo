@@ -108,5 +108,9 @@ redaction. They use line feeds for progress updates and omit trailing whitespace
 the native streaming path. [Paired benchmark log](artifacts/qwen3-4b-data-processing-cpu16/compare-run.log) ·
 [Launch path evidence](artifacts/qwen3-4b-data-processing-cpu16/launch-paths.json)
 
-Ruff and all 72 focused data tests passed on the measured source. The offline in-image CPU conventions suite reported nine failures, 759 passes and four skips, including failures in expert-parallel gradient scoring, first-step routing classification, the pipeline roster and the tiny-family roster. The log contains offline cache errors. The cause of the failures remains unverified. Training follows the stock BF16 path. The row measures dataset preparation alone. [Test results](artifacts/qwen3-4b-data-processing-cpu16/checks.json) ·
+On the measured source, Ruff and 72 focused data tests passed. The offline CPU conventions run had nine failures, 759 passes and four skips. [Original test results](artifacts/qwen3-4b-data-processing-cpu16/checks.json) ·
 [Retained test logs](artifacts/qwen3-4b-data-processing-cpu16/checks)
+
+The follow-up used the same pinned Halo image. A stock control with an empty cache reproduced the nine missing-fixture failures. The release tree passed Ruff, the full CPU conventions suite and the three touched CPU data modules after seeding the public test cache and removing the inherited MKL thread override. [Release check results and commands](artifacts/qwen3-4b-data-processing-cpu16/release-checks.md)
+
+Training follows the stock BF16 path. The row measures dataset preparation alone.

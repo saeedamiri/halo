@@ -33,7 +33,7 @@ The benchmark uses Halo's stock reference kit, the public Qwen3 tokenizer and Fi
 
 ## Limits
 
-Training follows the stock BF16 path. Training step time and full-run gain are unmeasured. The in-image CPU conventions run reported nine failures and logged offline cache errors. The cause of the failures remains unverified. [Test results](artifacts/qwen3-4b-data-processing-cpu16/checks.json)
+Training follows the stock BF16 path. Training step time and full-run gain are unmeasured. An empty-cache stock control reproduced the original nine convention failures. After seeding public fixtures, the release source passed Ruff, 772 CPU convention tests and 94 focused CPU data tests in the same pinned Halo image. [Release checks](artifacts/qwen3-4b-data-processing-cpu16/release-checks.md)
 
 ## Acknowledgment
 
