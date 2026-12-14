@@ -1,0 +1,392 @@
+[compare] scratch root /tmp/[run-root]/data (from --root)
+[compare] qwen3-4b-sft-1gpu: 72 measured launches, up to 36 largest-batch probes and 2 discarded warm-up launches, each a model load and 100 steps. A launch an earlier run of the same base, head and kit finished is read back.
+/usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62: UserWarning: Triton is not supported on current platform, roll back to CPU.
+  _cpu_device_warning()
+12/13/2026 06:41:26 - WARNING - bitsandbytes.backends.cpu.ops - Failed to load CPU gemm_4bit_forward from kernels-community: No module named 'kernels'. Please make sure you already `pip install kernels` and the kernels >= 0.11.1
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+12/13/2026 06:41:27 - WARNING - huggingface_hub.utils._http - Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 7 files:  14%|█▍        | 1/7 [00:00<00:01,  5.06it/s]Fetching 7 files:  29%|██▊       | 2/7 [00:00<00:00,  6.28it/s]Fetching 7 files:  71%|███████▏  | 5/7 [00:00<00:00,  9.41it/s]Fetching 7 files: 100%|██████████| 7/7 [00:01<00:00,  4.23it/s]Fetching 7 files: 100%|██████████| 7/7 [00:01<00:00,  4.86it/s]
+[INFO|configuration_utils.py:1035] 2026-12-13 06:41:28,605 >> loading configuration file /tmp/[run-root]/hf/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554/config.json
+[INFO|configuration_utils.py:1109] 2026-12-13 06:41:28,607 >> Model config Qwen3Config {
+  "architectures": [
+    "Qwen3ForCausalLM"
+  ],
+  "attention_bias": false,
+  "attention_dropout": 0.0,
+  "bos_token_id": 151643,
+  "dtype": "bfloat16",
+  "eos_token_id": 151645,
+  "head_dim": 128,
+  "hidden_act": "silu",
+  "hidden_size": 2560,
+  "initializer_range": 0.02,
+  "intermediate_size": 9728,
+  "layer_types": [
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention"
+  ],
+  "max_position_embeddings": 262144,
+  "max_window_layers": 36,
+  "model_type": "qwen3",
+  "num_attention_heads": 32,
+  "num_hidden_layers": 36,
+  "num_key_value_heads": 8,
+  "pad_token_id": null,
+  "rms_norm_eps": 1e-06,
+  "rope_parameters": {
+    "rope_theta": 5000000,
+    "rope_type": "default"
+  },
+  "sliding_window": null,
+  "tie_word_embeddings": true,
+  "transformers_version": "5.24.1",
+  "use_cache": true,
+  "use_sliding_window": false,
+  "vocab_size": 151936
+}
+
+Generating train_sft split:   0%|          | 0/207865 [00:00<?, ? examples/s]Generating train_sft split:   2%|▏         | 5000/207865 [00:00<00:04, 46261.66 examples/s]Generating train_sft split:   7%|▋         | 14000/207865 [00:00<00:02, 66460.48 examples/s]Generating train_sft split:  11%|█         | 23000/207865 [00:00<00:02, 74442.10 examples/s]Generating train_sft split:  15%|█▌        | 32000/207865 [00:00<00:02, 74873.33 examples/s]Generating train_sft split:  20%|██        | 42000/207865 [00:00<00:02, 78857.68 examples/s]Generating train_sft split:  25%|██▌       | 52000/207865 [00:00<00:01, 81364.44 examples/s]Generating train_sft split:  30%|██▉       | 62000/207865 [00:00<00:01, 83183.05 examples/s]Generating train_sft split:  37%|███▋      | 76289/207865 [00:00<00:01, 80166.87 examples/s]Generating train_sft split:  42%|████▏     | 88289/207865 [00:01<00:01, 77586.90 examples/s]Generating train_sft split:  47%|████▋     | 97289/207865 [00:01<00:01, 79237.87 examples/s]Generating train_sft split:  51%|█████     | 106289/207865 [00:01<00:01, 79406.43 examples/s]Generating train_sft split:  56%|█████▌    | 116289/207865 [00:01<00:01, 81600.40 examples/s]Generating train_sft split:  61%|██████    | 126289/207865 [00:01<00:00, 82318.96 examples/s]Generating train_sft split:  65%|██████▌   | 135289/207865 [00:01<00:00, 82907.06 examples/s]Generating train_sft split:  70%|███████   | 145577/207865 [00:01<00:00, 83188.46 examples/s]Generating train_sft split:  75%|███████▌  | 156577/207865 [00:01<00:00, 83599.41 examples/s]Generating train_sft split:  80%|████████  | 166577/207865 [00:02<00:00, 84504.21 examples/s]Generating train_sft split:  85%|████████▍ | 176577/207865 [00:02<00:00, 85122.16 examples/s]Generating train_sft split:  90%|████████▉ | 186577/207865 [00:02<00:00, 85541.45 examples/s]Generating train_sft split:  95%|█████████▌| 197577/207865 [00:02<00:00, 85633.37 examples/s]Generating train_sft split: 100%|█████████▉| 207577/207865 [00:02<00:00, 88944.02 examples/s]Generating train_sft split: 100%|██████████| 207865/207865 [00:02<00:00, 81839.18 examples/s]
+Generating test_sft split:   0%|          | 0/23110 [00:00<?, ? examples/s]Generating test_sft split:  39%|███▉      | 9000/23110 [00:00<00:00, 82303.66 examples/s]Generating test_sft split:  87%|████████▋ | 20000/23110 [00:00<00:00, 93415.50 examples/s]Generating test_sft split: 100%|██████████| 23110/23110 [00:00<00:00, 96903.04 examples/s]
+Generating train_gen split:   0%|          | 0/256032 [00:00<?, ? examples/s]Generating train_gen split:   4%|▍         | 11000/256032 [00:00<00:02, 107092.92 examples/s]Generating train_gen split:   9%|▉         | 24000/256032 [00:00<00:01, 118351.18 examples/s]Generating train_gen split:  14%|█▍        | 37000/256032 [00:00<00:01, 121993.74 examples/s]Generating train_gen split:  20%|█▉        | 50000/256032 [00:00<00:01, 118785.36 examples/s]Generating train_gen split:  24%|██▍       | 62000/256032 [00:00<00:01, 111439.09 examples/s]Generating train_gen split:  29%|██▉       | 74000/256032 [00:00<00:01, 110529.72 examples/s]Generating train_gen split:  34%|███▎      | 86344/256032 [00:00<00:01, 111226.44 examples/s]Generating train_gen split:  39%|███▉      | 99344/256032 [00:00<00:01, 115622.10 examples/s]Generating train_gen split:  44%|████▍     | 112344/256032 [00:00<00:01, 118776.97 examples/s]Generating train_gen split:  49%|████▉     | 126344/256032 [00:01<00:01, 121378.31 examples/s]Generating train_gen split:  56%|█████▌    | 142344/256032 [00:01<00:01, 112040.57 examples/s]Generating train_gen split:  63%|██████▎   | 160344/256032 [00:01<00:00, 111576.06 examples/s]Generating train_gen split:  67%|██████▋   | 172688/256032 [00:01<00:00, 111337.91 examples/s]Generating train_gen split:  73%|███████▎  | 186688/256032 [00:01<00:00, 115526.77 examples/s]Generating train_gen split:  78%|███████▊  | 200688/256032 [00:01<00:00, 118770.81 examples/s]Generating train_gen split:  83%|████████▎ | 213688/256032 [00:01<00:00, 121164.35 examples/s]Generating train_gen split:  90%|█████████ | 230688/256032 [00:02<00:00, 114851.87 examples/s]Generating train_gen split:  96%|█████████▌| 244688/256032 [00:02<00:00, 114284.12 examples/s]Generating train_gen split: 100%|██████████| 256032/256032 [00:02<00:00, 115908.51 examples/s]
+Generating test_gen split:   0%|          | 0/28304 [00:00<?, ? examples/s]Generating test_gen split:  39%|███▉      | 11000/28304 [00:00<00:00, 104922.70 examples/s]Generating test_gen split:  88%|████████▊ | 25000/28304 [00:00<00:00, 120743.61 examples/s]Generating test_gen split: 100%|██████████| 28304/28304 [00:00<00:00, 123275.67 examples/s]
+[INFO|configuration_utils.py:1035] 2026-12-13 06:41:58,525 >> loading configuration file /tmp/[run-root]/hf/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554/config.json
+[INFO|configuration_utils.py:1109] 2026-12-13 06:41:58,526 >> Model config Qwen3Config {
+  "architectures": [
+    "Qwen3ForCausalLM"
+  ],
+  "attention_bias": false,
+  "attention_dropout": 0.0,
+  "bos_token_id": 151643,
+  "dtype": "bfloat16",
+  "eos_token_id": 151645,
+  "head_dim": 128,
+  "hidden_act": "silu",
+  "hidden_size": 2560,
+  "initializer_range": 0.02,
+  "intermediate_size": 9728,
+  "layer_types": [
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention"
+  ],
+  "max_position_embeddings": 262144,
+  "max_window_layers": 36,
+  "model_type": "qwen3",
+  "num_attention_heads": 32,
+  "num_hidden_layers": 36,
+  "num_key_value_heads": 8,
+  "pad_token_id": null,
+  "rms_norm_eps": 1e-06,
+  "rope_parameters": {
+    "rope_theta": 5000000,
+    "rope_type": "default"
+  },
+  "sliding_window": null,
+  "tie_word_embeddings": true,
+  "transformers_version": "5.24.1",
+  "use_cache": true,
+  "use_sliding_window": false,
+  "vocab_size": 151936
+}
+
+[INFO|configuration_utils.py:1108] 2026-12-13 06:41:58,526 >> loading configuration file /tmp/[run-root]/hf/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554/generation_config.json
+[INFO|configuration_utils.py:1154] 2026-12-13 06:41:58,527 >> Generate config GenerationConfig {
+  "bos_token_id": 151643,
+  "do_sample": true,
+  "eos_token_id": [
+    151645,
+    151643
+  ],
+  "pad_token_id": 151643,
+  "temperature": 0.7,
+  "top_k": 20,
+  "top_p": 0.8
+}
+
+12/13/2026 06:41:58 - WARNING - halo.data.pipeline.map_cache_key - Dataset-map cache fingerprint for build_chat_row_processor.<locals>.process_row skips a value of type dict it cannot fingerprint — changes to that value will NOT invalidate the cache. If it affects the map output, thread it through cache_key_extras.
+tokenizing train (num_proc=17):   0%|          | 0/4096 [00:00<?, ? examples/s]tokenizing train (num_proc=17):   0%|          | 13/4096 [00:00<05:10, 13.15 examples/s]tokenizing train (num_proc=17):   3%|▎         | 111/4096 [00:01<00:29, 134.96 examples/s]tokenizing train (num_proc=17):   8%|▊         | 315/4096 [00:01<00:08, 424.68 examples/s]tokenizing train (num_proc=17):  17%|█▋        | 706/4096 [00:01<00:03, 1043.08 examples/s]tokenizing train (num_proc=17):  30%|██▉       | 1216/4096 [00:01<00:01, 1862.50 examples/s]tokenizing train (num_proc=17):  44%|████▍     | 1800/4096 [00:01<00:00, 2746.52 examples/s]tokenizing train (num_proc=17):  58%|█████▊    | 2371/4096 [00:01<00:00, 3457.72 examples/s]tokenizing train (num_proc=17):  71%|███████   | 2908/4096 [00:01<00:00, 3915.71 examples/s]tokenizing train (num_proc=17):  83%|████████▎ | 3410/4096 [00:01<00:00, 4176.61 examples/s]tokenizing train (num_proc=17):  95%|█████████▌| 3905/4096 [00:01<00:00, 3884.64 examples/s]tokenizing train (num_proc=17): 100%|██████████| 4096/4096 [00:02<00:00, 1749.51 examples/s]
+filtering train (num_proc=17):   0%|          | 0/4096 [00:00<?, ? examples/s]filtering train (num_proc=17):   6%|▌         | 241/4096 [00:00<00:09, 418.80 examples/s]filtering train (num_proc=17):  88%|████████▊ | 3614/4096 [00:00<00:00, 7040.01 examples/s]filtering train (num_proc=17): 100%|██████████| 4096/4096 [00:00<00:00, 4859.61 examples/s]
+12/13/2026 06:42:04 - WARNING - halo.data.pipeline.map_cache_key - Dataset-map cache fingerprint for _bake_labels.<locals>.<lambda> skips a value of type dict it cannot fingerprint — changes to that value will NOT invalidate the cache. If it affects the map output, thread it through cache_key_extras.
+masking completions in train (num_proc=17):   0%|          | 0/4096 [00:00<?, ? examples/s]masking completions in train (num_proc=17):   2%|▏         | 70/4096 [00:01<01:01, 65.31 examples/s]masking completions in train (num_proc=17):  14%|█▍        | 582/4096 [00:01<00:05, 659.06 examples/s]masking completions in train (num_proc=17):  43%|████▎     | 1745/4096 [00:01<00:01, 2204.40 examples/s]masking completions in train (num_proc=17):  75%|███████▌  | 3091/4096 [00:01<00:00, 4059.55 examples/s]masking completions in train (num_proc=17):  98%|█████████▊| 4010/4096 [00:01<00:00, 4684.95 examples/s]masking completions in train (num_proc=17): 100%|██████████| 4096/4096 [00:01<00:00, 2298.87 examples/s]
+[INFO|configuration_utils.py:1035] 2026-12-13 06:42:10,981 >> loading configuration file /tmp/[run-root]/hf/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554/config.json
+[INFO|configuration_utils.py:1109] 2026-12-13 06:42:10,983 >> Model config Qwen3Config {
+  "architectures": [
+    "Qwen3ForCausalLM"
+  ],
+  "attention_bias": false,
+  "attention_dropout": 0.0,
+  "bos_token_id": 151643,
+  "dtype": "bfloat16",
+  "eos_token_id": 151645,
+  "head_dim": 128,
+  "hidden_act": "silu",
+  "hidden_size": 2560,
+  "initializer_range": 0.02,
+  "intermediate_size": 9728,
+  "layer_types": [
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention"
+  ],
+  "max_position_embeddings": 262144,
+  "max_window_layers": 36,
+  "model_type": "qwen3",
+  "num_attention_heads": 32,
+  "num_hidden_layers": 36,
+  "num_key_value_heads": 8,
+  "pad_token_id": null,
+  "rms_norm_eps": 1e-06,
+  "rope_parameters": {
+    "rope_theta": 5000000,
+    "rope_type": "default"
+  },
+  "sliding_window": null,
+  "tie_word_embeddings": true,
+  "transformers_version": "5.24.1",
+  "use_cache": true,
+  "use_sliding_window": false,
+  "vocab_size": 151936
+}
+
+[INFO|configuration_utils.py:1108] 2026-12-13 06:42:10,983 >> loading configuration file /tmp/[run-root]/hf/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554/generation_config.json
+[INFO|configuration_utils.py:1154] 2026-12-13 06:42:10,984 >> Generate config GenerationConfig {
+  "bos_token_id": 151643,
+  "do_sample": true,
+  "eos_token_id": [
+    151645,
+    151643
+  ],
+  "pad_token_id": 151643,
+  "temperature": 0.7,
+  "top_k": 20,
+  "top_p": 0.8
+}
+
+tokenizing train (num_proc=17):   0%|          | 0/4096 [00:00<?, ? examples/s]tokenizing train (num_proc=17):   0%|          | 13/4096 [00:01<05:40, 12.00 examples/s]tokenizing train (num_proc=17):   2%|▏         | 99/4096 [00:01<00:36, 110.72 examples/s]tokenizing train (num_proc=17):  10%|▉         | 390/4096 [00:01<00:07, 507.95 examples/s]tokenizing train (num_proc=17):  21%|██        | 860/4096 [00:01<00:02, 1210.78 examples/s]tokenizing train (num_proc=17):  35%|███▌      | 1443/4096 [00:01<00:01, 2097.61 examples/s]tokenizing train (num_proc=17):  50%|████▉     | 2035/4096 [00:01<00:00, 2899.78 examples/s]tokenizing train (num_proc=17):  64%|██████▍   | 2622/4096 [00:01<00:00, 3571.69 examples/s]tokenizing train (num_proc=17):  78%|███████▊  | 3208/4096 [00:01<00:00, 4125.79 examples/s]tokenizing train (num_proc=17):  91%|█████████▏| 3738/4096 [00:01<00:00, 4101.73 examples/s]tokenizing train (num_proc=17): 100%|██████████| 4096/4096 [00:02<00:00, 1699.52 examples/s]
+filtering train (num_proc=17):   0%|          | 0/4096 [00:00<?, ? examples/s]filtering train (num_proc=17):   6%|▌         | 241/4096 [00:00<00:09, 405.60 examples/s]filtering train (num_proc=17):  71%|███████   | 2891/4096 [00:00<00:00, 5463.36 examples/s]filtering train (num_proc=17): 100%|██████████| 4096/4096 [00:00<00:00, 4674.33 examples/s]
+masking completions in train (num_proc=17):   0%|          | 0/4096 [00:00<?, ? examples/s]masking completions in train (num_proc=17):   2%|▏         | 69/4096 [00:01<00:59, 67.99 examples/s]masking completions in train (num_proc=17):  12%|█▏        | 511/4096 [00:01<00:05, 604.98 examples/s]masking completions in train (num_proc=17):  39%|███▊      | 1584/4096 [00:01<00:01, 2115.03 examples/s]masking completions in train (num_proc=17):  71%|███████   | 2889/4096 [00:01<00:00, 4023.27 examples/s]masking completions in train (num_proc=17):  94%|█████████▍| 3866/4096 [00:01<00:00, 5102.16 examples/s]masking completions in train (num_proc=17): 100%|██████████| 4096/4096 [00:01<00:00, 2372.79 examples/s]
+Saving the dataset (0/1 shards):   0%|          | 0/3200 [00:00<?, ? examples/s]Saving the dataset (1/1 shards): 100%|██████████| 3200/3200 [00:00<00:00, 352028.03 examples/s]Saving the dataset (1/1 shards): 100%|██████████| 3200/3200 [00:00<00:00, 345316.79 examples/s]
+Saving the dataset (0/1 shards):   0%|          | 0/1 [00:00<?, ? examples/s]Saving the dataset (1/1 shards): 100%|██████████| 1/1 [00:00<00:00, 449.69 examples/s]Saving the dataset (1/1 shards): 100%|██████████| 1/1 [00:00<00:00, 423.41 examples/s]
+Saving the dataset (0/1 shards):   0%|          | 0/3200 [00:00<?, ? examples/s]Saving the dataset (1/1 shards): 100%|██████████| 3200/3200 [00:00<00:00, 226788.09 examples/s]Saving the dataset (1/1 shards): 100%|██████████| 3200/3200 [00:00<00:00, 223815.58 examples/s]
+Saving the dataset (0/1 shards):   0%|          | 0/1 [00:00<?, ? examples/s]Saving the dataset (1/1 shards): 100%|██████████| 1/1 [00:00<00:00, 443.09 examples/s]Saving the dataset (1/1 shards): 100%|██████████| 1/1 [00:00<00:00, 416.97 examples/s]
+Saving the dataset (0/1 shards):   0%|          | 0/1600 [00:00<?, ? examples/s]Saving the dataset (1/1 shards): 100%|██████████| 1600/1600 [00:00<00:00, 125924.35 examples/s]Saving the dataset (1/1 shards): 100%|██████████| 1600/1600 [00:00<00:00, 124158.41 examples/s]
+Saving the dataset (0/1 shards):   0%|          | 0/1 [00:00<?, ? examples/s]Saving the dataset (1/1 shards): 100%|██████████| 1/1 [00:00<00:00, 439.79 examples/s]Saving the dataset (1/1 shards): 100%|██████████| 1/1 [00:00<00:00, 414.17 examples/s]
+Saving the dataset (0/1 shards):   0%|          | 0/800 [00:00<?, ? examples/s]Saving the dataset (1/1 shards): 100%|██████████| 800/800 [00:00<00:00, 66027.34 examples/s]Saving the dataset (1/1 shards): 100%|██████████| 800/800 [00:00<00:00, 65072.11 examples/s]
+Saving the dataset (0/1 shards):   0%|          | 0/1 [00:00<?, ? examples/s]Saving the dataset (1/1 shards): 100%|██████████| 1/1 [00:00<00:00, 439.89 examples/s]Saving the dataset (1/1 shards): 100%|██████████| 1/1 [00:00<00:00, 413.35 examples/s]
+Saving the dataset (0/1 shards):   0%|          | 0/400 [00:00<?, ? examples/s]Saving the dataset (1/1 shards): 100%|██████████| 400/400 [00:00<00:00, 32357.84 examples/s]Saving the dataset (1/1 shards): 100%|██████████| 400/400 [00:00<00:00, 31899.49 examples/s]
+Saving the dataset (0/1 shards):   0%|          | 0/1 [00:00<?, ? examples/s]Saving the dataset (1/1 shards): 100%|██████████| 1/1 [00:00<00:00, 447.92 examples/s]Saving the dataset (1/1 shards): 100%|██████████| 1/1 [00:00<00:00, 421.50 examples/s]
+Saving the dataset (0/1 shards):   0%|          | 0/200 [00:00<?, ? examples/s]Saving the dataset (1/1 shards): 100%|██████████| 200/200 [00:00<00:00, 16327.24 examples/s]Saving the dataset (1/1 shards): 100%|██████████| 200/200 [00:00<00:00, 16083.07 examples/s]
+Saving the dataset (0/1 shards):   0%|          | 0/1 [00:00<?, ? examples/s]Saving the dataset (1/1 shards): 100%|██████████| 1/1 [00:00<00:00, 436.95 examples/s]Saving the dataset (1/1 shards): 100%|██████████| 1/1 [00:00<00:00, 411.09 examples/s]
+[data] qwen3-4b-sft-1gpu seq 1024: 1 data-parallel ranks, sha256 af9fa71ae6e5035dc57e4c6cfe2395c6565dec0950882922481ad56a6b500707
+[data] qwen3-4b-sft-1gpu seq 2048: 1 data-parallel ranks, sha256 8704493bb84e03b1c8161d0ebce54c0767621ff657164b453b1ded99f2d74f6d
+[data] qwen3-4b-sft-1gpu seq 4096: 1 data-parallel ranks, sha256 4c6220119bc3b3aae3eb879a2b9396914c66a81bf408bdfc735f38f39fe814e0
+[data] qwen3-4b-sft-1gpu seq 8192: 1 data-parallel ranks, sha256 ba6b6e3da619dac9054bfa39c38368a3581a9a9d97c1b3ac99595aff20e98fbf
+[data] qwen3-4b-sft-1gpu seq 16384: 1 data-parallel ranks, sha256 437b37be56129e771f466f93680c560bbc65b1074191b8c923365bc19df95ebb
+[data] qwen3-4b-sft-1gpu seq 32768: 1 data-parallel ranks, sha256 0f0ed4c0e4fcba4fa77eb76ab40b5f0a4bba680038b64a17986aa7bee8c900e1
+[compare] qwen3-4b-sft-1gpu seq 1k, batch 1 base in /tmp/[run-root]/reference/max-batch/1024x1
+[compare] qwen3-4b-sft-1gpu seq 1k, batch 2 base in /tmp/[run-root]/reference/max-batch/1024x2
+[compare] qwen3-4b-sft-1gpu seq 1k, batch 4 base in /tmp/[run-root]/reference/max-batch/1024x4
+[compare] qwen3-4b-sft-1gpu seq 1k, batch 8 base in /tmp/[run-root]/reference/max-batch/1024x8
+[compare] qwen3-4b-sft-1gpu seq 1k, batch 16 base in /tmp/[run-root]/reference/max-batch/1024x16
+[compare] qwen3-4b-sft-1gpu seq 1k, batch 32 base in /tmp/[run-root]/reference/max-batch/1024x32
+[compare] seq 1k, batch max: the base fits batch 16
+[compare] qwen3-4b-sft-1gpu seq 2k, batch 1 base in /tmp/[run-root]/reference/max-batch/2048x1
+[compare] qwen3-4b-sft-1gpu seq 2k, batch 2 base in /tmp/[run-root]/reference/max-batch/2048x2
+[compare] qwen3-4b-sft-1gpu seq 2k, batch 4 base in /tmp/[run-root]/reference/max-batch/2048x4
+[compare] qwen3-4b-sft-1gpu seq 2k, batch 8 base in /tmp/[run-root]/reference/max-batch/2048x8
+[compare] qwen3-4b-sft-1gpu seq 2k, batch 16 base in /tmp/[run-root]/reference/max-batch/2048x16
+[compare] qwen3-4b-sft-1gpu seq 2k, batch 12 base in /tmp/[run-root]/reference/max-batch/2048x12
+[compare] seq 2k, batch max: the base fits batch 12
+[compare] qwen3-4b-sft-1gpu seq 4k, batch 1 base in /tmp/[run-root]/reference/max-batch/4096x1
+[compare] qwen3-4b-sft-1gpu seq 4k, batch 2 base in /tmp/[run-root]/reference/max-batch/4096x2
+[compare] qwen3-4b-sft-1gpu seq 4k, batch 4 base in /tmp/[run-root]/reference/max-batch/4096x4
+[compare] qwen3-4b-sft-1gpu seq 4k, batch 8 base in /tmp/[run-root]/reference/max-batch/4096x8
+[compare] qwen3-4b-sft-1gpu seq 4k, batch 6 base in /tmp/[run-root]/reference/max-batch/4096x6
+[compare] qwen3-4b-sft-1gpu seq 4k, batch 7 base in /tmp/[run-root]/reference/max-batch/4096x7
+[compare] seq 4k, batch max: the base fits batch 6
+[compare] qwen3-4b-sft-1gpu seq 8k, batch 1 base in /tmp/[run-root]/reference/max-batch/8192x1
+[compare] qwen3-4b-sft-1gpu seq 8k, batch 2 base in /tmp/[run-root]/reference/max-batch/8192x2
+[compare] qwen3-4b-sft-1gpu seq 8k, batch 4 base in /tmp/[run-root]/reference/max-batch/8192x4
+[compare] qwen3-4b-sft-1gpu seq 8k, batch 3 base in /tmp/[run-root]/reference/max-batch/8192x3
+[compare] seq 8k, batch max: the base fits batch 3
+[compare] qwen3-4b-sft-1gpu seq 16k, batch 1 base in /tmp/[run-root]/reference/max-batch/16384x1
+[compare] qwen3-4b-sft-1gpu seq 16k, batch 2 base in /tmp/[run-root]/reference/max-batch/16384x2
+[compare] seq 16k, batch max: the base fits batch 1
+[compare] qwen3-4b-sft-1gpu seq 32k, batch 1 base in /tmp/[run-root]/reference/max-batch/32768x1
+[compare] seq 32k, batch max: the base fits batch - (not even 1)
+[compare] qwen3-4b-sft-1gpu seq 1k, batch 1 head in /tmp/[run-root]/reference/1024x1/warm-up-head
+[compare] qwen3-4b-sft-1gpu seq 1k, batch 1 base in /tmp/[run-root]/reference/1024x1/warm-up-base
+[compare] qwen3-4b-sft-1gpu seq 1k, batch 1 base in /tmp/[run-root]/reference/1024x1/base-1
+[compare] qwen3-4b-sft-1gpu seq 1k, batch 1 head in /tmp/[run-root]/reference/1024x1/head-1
+[compare] qwen3-4b-sft-1gpu seq 1k, batch 1 head in /tmp/[run-root]/reference/1024x1/head-2
+[compare] qwen3-4b-sft-1gpu seq 1k, batch 1 base in /tmp/[run-root]/reference/1024x1/base-2
+[compare] qwen3-4b-sft-1gpu seq 1k, batch 1 base in /tmp/[run-root]/reference/1024x1/base-3
+[compare] qwen3-4b-sft-1gpu seq 1k, batch 1 head in /tmp/[run-root]/reference/1024x1/head-3
+[compare] qwen3-4b-sft-1gpu seq 1k, batch 16 head in /tmp/[run-root]/reference/1024x16/head-1
+[compare] qwen3-4b-sft-1gpu seq 1k, batch 16 base in /tmp/[run-root]/reference/1024x16/base-1
+[compare] qwen3-4b-sft-1gpu seq 1k, batch 16 base in /tmp/[run-root]/reference/1024x16/base-2
+[compare] qwen3-4b-sft-1gpu seq 1k, batch 16 head in /tmp/[run-root]/reference/1024x16/head-2
+[compare] qwen3-4b-sft-1gpu seq 1k, batch 16 head in /tmp/[run-root]/reference/1024x16/head-3
+[compare] qwen3-4b-sft-1gpu seq 1k, batch 16 base in /tmp/[run-root]/reference/1024x16/base-3
+[compare] qwen3-4b-sft-1gpu seq 2k, batch 1 base in /tmp/[run-root]/reference/2048x1/base-1
+[compare] qwen3-4b-sft-1gpu seq 2k, batch 1 head in /tmp/[run-root]/reference/2048x1/head-1
+[compare] qwen3-4b-sft-1gpu seq 2k, batch 1 head in /tmp/[run-root]/reference/2048x1/head-2
+[compare] qwen3-4b-sft-1gpu seq 2k, batch 1 base in /tmp/[run-root]/reference/2048x1/base-2
+[compare] qwen3-4b-sft-1gpu seq 2k, batch 1 base in /tmp/[run-root]/reference/2048x1/base-3
+[compare] qwen3-4b-sft-1gpu seq 2k, batch 1 head in /tmp/[run-root]/reference/2048x1/head-3
+[compare] qwen3-4b-sft-1gpu seq 2k, batch 12 head in /tmp/[run-root]/reference/2048x12/head-1
+[compare] qwen3-4b-sft-1gpu seq 2k, batch 12 base in /tmp/[run-root]/reference/2048x12/base-1
+[compare] qwen3-4b-sft-1gpu seq 2k, batch 12 base in /tmp/[run-root]/reference/2048x12/base-2
+[compare] qwen3-4b-sft-1gpu seq 2k, batch 12 head in /tmp/[run-root]/reference/2048x12/head-2
+[compare] qwen3-4b-sft-1gpu seq 2k, batch 12 head in /tmp/[run-root]/reference/2048x12/head-3
+[compare] qwen3-4b-sft-1gpu seq 2k, batch 12 base in /tmp/[run-root]/reference/2048x12/base-3
+[compare] qwen3-4b-sft-1gpu seq 4k, batch 1 base in /tmp/[run-root]/reference/4096x1/base-1
+[compare] qwen3-4b-sft-1gpu seq 4k, batch 1 head in /tmp/[run-root]/reference/4096x1/head-1
+[compare] qwen3-4b-sft-1gpu seq 4k, batch 1 head in /tmp/[run-root]/reference/4096x1/head-2
+[compare] qwen3-4b-sft-1gpu seq 4k, batch 1 base in /tmp/[run-root]/reference/4096x1/base-2
+[compare] qwen3-4b-sft-1gpu seq 4k, batch 1 base in /tmp/[run-root]/reference/4096x1/base-3
+[compare] qwen3-4b-sft-1gpu seq 4k, batch 1 head in /tmp/[run-root]/reference/4096x1/head-3
+[compare] qwen3-4b-sft-1gpu seq 4k, batch 6 head in /tmp/[run-root]/reference/4096x6/head-1
+[compare] qwen3-4b-sft-1gpu seq 4k, batch 6 base in /tmp/[run-root]/reference/4096x6/base-1
+[compare] qwen3-4b-sft-1gpu seq 4k, batch 6 base in /tmp/[run-root]/reference/4096x6/base-2
+[compare] qwen3-4b-sft-1gpu seq 4k, batch 6 head in /tmp/[run-root]/reference/4096x6/head-2
+[compare] qwen3-4b-sft-1gpu seq 4k, batch 6 head in /tmp/[run-root]/reference/4096x6/head-3
+[compare] qwen3-4b-sft-1gpu seq 4k, batch 6 base in /tmp/[run-root]/reference/4096x6/base-3
+[compare] qwen3-4b-sft-1gpu seq 8k, batch 1 base in /tmp/[run-root]/reference/8192x1/base-1
+[compare] qwen3-4b-sft-1gpu seq 8k, batch 1 head in /tmp/[run-root]/reference/8192x1/head-1
+[compare] qwen3-4b-sft-1gpu seq 8k, batch 1 head in /tmp/[run-root]/reference/8192x1/head-2
+[compare] qwen3-4b-sft-1gpu seq 8k, batch 1 base in /tmp/[run-root]/reference/8192x1/base-2
+[compare] qwen3-4b-sft-1gpu seq 8k, batch 1 base in /tmp/[run-root]/reference/8192x1/base-3
+[compare] qwen3-4b-sft-1gpu seq 8k, batch 1 head in /tmp/[run-root]/reference/8192x1/head-3
+[compare] qwen3-4b-sft-1gpu seq 8k, batch 3 head in /tmp/[run-root]/reference/8192x3/head-1
+[compare] qwen3-4b-sft-1gpu seq 8k, batch 3 base in /tmp/[run-root]/reference/8192x3/base-1
+[compare] qwen3-4b-sft-1gpu seq 8k, batch 3 base in /tmp/[run-root]/reference/8192x3/base-2
+[compare] qwen3-4b-sft-1gpu seq 8k, batch 3 head in /tmp/[run-root]/reference/8192x3/head-2
+[compare] qwen3-4b-sft-1gpu seq 8k, batch 3 head in /tmp/[run-root]/reference/8192x3/head-3
+[compare] qwen3-4b-sft-1gpu seq 8k, batch 3 base in /tmp/[run-root]/reference/8192x3/base-3
+[compare] qwen3-4b-sft-1gpu seq 16k, batch 1 base in /tmp/[run-root]/reference/16384x1/base-1
+[compare] qwen3-4b-sft-1gpu seq 16k, batch 1 head in /tmp/[run-root]/reference/16384x1/head-1
+[compare] qwen3-4b-sft-1gpu seq 16k, batch 1 head in /tmp/[run-root]/reference/16384x1/head-2
+[compare] qwen3-4b-sft-1gpu seq 16k, batch 1 base in /tmp/[run-root]/reference/16384x1/base-2
+[compare] qwen3-4b-sft-1gpu seq 16k, batch 1 base in /tmp/[run-root]/reference/16384x1/base-3
+[compare] qwen3-4b-sft-1gpu seq 16k, batch 1 head in /tmp/[run-root]/reference/16384x1/head-3
+[compare] qwen3-4b-sft-1gpu seq 32k, batch 1 head in /tmp/[run-root]/reference/32768x1/head-1
+[compare] qwen3-4b-sft-1gpu seq 32k, batch 1 base in /tmp/[run-root]/reference/32768x1/base-1
+[compare] qwen3-4b-sft-1gpu seq 32k, batch 1 base in /tmp/[run-root]/reference/32768x1/base-2
+[compare] qwen3-4b-sft-1gpu seq 32k, batch 1 head in /tmp/[run-root]/reference/32768x1/head-2
+[compare] qwen3-4b-sft-1gpu seq 32k, batch 1 head in /tmp/[run-root]/reference/32768x1/head-3
+[compare] qwen3-4b-sft-1gpu seq 32k, batch 1 base in /tmp/[run-root]/reference/32768x1/base-3
+qwen3-4b-sft-1gpu: base d18283633f24, head ad84ca318269
+point                    base tokens/s/GPU   head tokens/s/GPU  speedup  base GiB  head GiB  checks
+seq 1k, batch 1                    7,131.5             6,930.3    1.000      31.5      31.5  finite_loss ok, batch_digests ok, order ok, data ok, step1_loss ok, loss_band ok, loss_mean ok (within noise)
+seq 1k, batch 16                  21,299.0            25,607.5    1.202      97.0      92.7  finite_loss ok, batch_digests ok, order ok, data ok, step1_loss ok, loss_band ok, loss_mean ok
+seq 2k, batch 1                   13,787.2            13,640.8    1.000      31.8      31.8  finite_loss ok, batch_digests ok, order ok, data ok, step1_loss ok, loss_band ok, loss_mean ok (within noise)
+seq 2k, batch 12                  20,768.9            25,012.9    1.204     134.2     126.5  finite_loss ok, batch_digests ok, order ok, data ok, step1_loss ok, loss_band ok, loss_mean ok
+seq 4k, batch 1                   16,730.3            17,201.1    1.028      41.1      43.6  finite_loss ok, batch_digests ok, order ok, data ok, step1_loss ok, loss_band ok, loss_mean ok
+seq 4k, batch 6                   19,508.4            23,022.8    1.180     134.2     126.5  finite_loss ok, batch_digests ok, order ok, data ok, step1_loss ok, loss_band ok, loss_mean ok
+seq 8k, batch 1                   16,207.3            18,461.0    1.139      59.8      58.9  finite_loss ok, batch_digests ok, order ok, data ok, step1_loss ok, loss_band ok, loss_mean ok
+seq 8k, batch 3                   17,170.8            19,955.2    1.162     134.2     126.6  finite_loss ok, batch_digests ok, order ok, data ok, step1_loss ok, loss_band ok, loss_mean ok
+seq 16k, batch 1                  13,760.8            15,343.0    1.115      97.0      92.7  finite_loss ok, batch_digests ok, order ok, data ok, step1_loss ok, loss_band ok, loss_mean ok
+seq 32k, batch 1                         -                   -        -         -         -  does not fit on base and head
+gain (geometric mean over 9 of 10 points): 1.112 (+11.2%, 7 points outside noise)
+[compare] wrote /tmp/[run-root]/reference/result.json
