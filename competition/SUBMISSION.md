@@ -27,11 +27,11 @@ Median preparation throughput rose from **3,714.4 to 91,659.0 input rows/s**, a 
 python scripts/benchmarks/reference/compare.py measure qwen3-4b-data-processing-cpu16
 ```
 
-Run the command from each clean checkout in the Halo 1.3.0 image with separate empty caches. The stock and optimized commands took about 1.18 and 0.75 minutes, including downloads. [Reproduction and evidence](GOLDEN_SOLUTION.md)
+Run the command from each clean checkout in the Halo 1.3.0 image with separate empty caches. The cold timings include public downloads. [Reproduction and evidence](GOLDEN_SOLUTION.md)
 
 ## Release checks
 
-The combined source passed Ruff, 772 CPU convention tests with 4,224 subtests, and 115 CPU tests including FP8, with zero skips in Halo Blackwell 1.3.0. All four registered GPU assertions passed in the separate H200 run in Halo Hopper 1.3.0. [Combined release checks and commands](GOLDEN_SOLUTION.md#combined-release-checks)
+With public fixtures seeded, the combined source passed Ruff, 772 CPU convention tests with 4,224 subtests, and 115 CPU tests covering the touched modules, including FP8. No tests were skipped. All four registered GPU assertions passed in the separate H200 diagnostic. [Combined release checks and commands](GOLDEN_SOLUTION.md#combined-release-checks)
 
 ## What it builds on
 
