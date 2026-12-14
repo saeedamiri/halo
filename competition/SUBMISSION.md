@@ -21,6 +21,8 @@ An opt-in H200 training path uses FP8 matrix products for selected SFT projectio
 
 Median preparation throughput rose from **3,714.4 to 91,659.0 input rows/s**, a **24.6764×** gain on the whole FineWeb-Edu sample. Three timed launches per side used 16 CPU cores on a single RTX 6000 PRO node with CUDA masked. The four reference checks passed, and the reopened Arrow outputs matched in order. [Official report](artifacts/qwen3-4b-data-processing-cpu16/official-report.txt) · [Paired benchmark log](artifacts/qwen3-4b-data-processing-cpu16/compare-run.log)
 
+On one H200, the full reference grid measured 11.45% higher steady SFT throughput for the combined source. The kit ran three repeats per side. Nine shapes fit both revisions. Both ran out of memory at 32k. In the same job, a separate cold pair at `4096x1` published after 260.575 seconds. The full grid took 7,248.9 seconds. [Stock SFT report](artifacts/qwen3-4b-sft-combined/report.txt) · [Cold timings](artifacts/qwen3-4b-sft-combined/README.md#early-cold-pair)
+
 ## Reproduce
 
 ```bash
@@ -31,7 +33,7 @@ Run the command from each clean checkout in the Halo 1.3.0 image with separate e
 
 ## Release checks
 
-With public fixtures seeded, the combined source passed Ruff, 772 CPU convention tests with 4,224 subtests, and 115 CPU tests covering the touched modules, including FP8. No tests were skipped. All four registered GPU assertions passed in the separate H200 diagnostic. [Combined release checks and commands](GOLDEN_SOLUTION.md#combined-release-checks)
+With public fixtures seeded, the combined source passed Ruff, 772 CPU convention tests with 4,224 subtests, and 115 CPU tests covering the touched modules, including FP8. No tests were skipped. The four registered GPU assertions passed in both combined H200 jobs. [Combined release checks and commands](GOLDEN_SOLUTION.md#combined-release-checks)
 
 ## What it builds on
 
@@ -39,7 +41,7 @@ The benchmark uses Halo's stock reference kit, the public Qwen3 tokenizer and Fi
 
 ## Limits
 
-The principal result covers CPU preparation. The H200 diagnostic measures one shape on the combined source, and the full SFT grid belongs to the earlier FP8-only source. Full-run gain is unmeasured. [H200 diagnostic](artifacts/qwen3-4b-sft-4096x1-diagnostic/README.md) · [Historical grid](GOLDEN_SOLUTION.md#replay-the-archived-report) · [CPU release checks](artifacts/qwen3-4b-data-processing-cpu16/release-checks.md)
+The principal result covers CPU preparation. The supplementary H200 grid measures steady training steps. Full training duration is unmeasured. [Earlier one-shape diagnostic](artifacts/qwen3-4b-sft-4096x1-diagnostic/README.md) · [Historical FP8-only grid](GOLDEN_SOLUTION.md#replay-the-archived-report) · [CPU release checks](artifacts/qwen3-4b-data-processing-cpu16/release-checks.md)
 
 ## Acknowledgment
 
