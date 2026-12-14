@@ -10,35 +10,39 @@ The preparation path verifies the tokenizer files and live tokenizer state. Nati
 
 ## Public CPU checkouts
 
-Clone the submission branch with LF checkout settings. Use a fresh directory on a mounted scratch volume for both worktrees.
+Use the Linux amd64 Halo Blackwell 1.3.0 image at `public.ecr.aws/whitecircle/halo@sha256:828187917641e74394a435d907de31fb69a8d3d579dc8cf974fc009e16f4040c` with a writable scratch volume mounted. Run the setup and the CPU commands in the same unprivileged shell. Start it inside the container with `taskset -c <cpu-list> bash`, selecting one logical CPU from each of 16 distinct guest-visible cores.
+
+Set `MOUNTED_SCRATCH` to the scratch volume's absolute path inside the container. The setup puts the clone and both worktrees under that mount, so Git can follow each worktree's metadata back to the clone.
 
 ```bash
 set -e
+work=$(mktemp -d "${MOUNTED_SCRATCH:?}/qwen-cpu16.XXXXXXXX")
 git clone -c core.autocrlf=false -c core.eol=lf --single-branch --no-tags \
-  --branch submit/opt-hf https://github.com/saeedamiri/halo.git qwen-cpu16
-cd qwen-cpu16
+  --branch submit/opt-hf https://github.com/saeedamiri/halo.git "$work/source"
+cd "$work/source"
 base=d18283633f241412d888c2d9a3c3858698be38bd
 cpu_release=1989640b180caa0b22aa3f4cc12ccfaab354c950
 neutral=$(python -B competition/recreate-neutral.py cpu)
 test "$neutral" = ccfcdeb0ab649d9f244b318d552bfc74a2279fb2
 test "$(python -B competition/recreate-neutral.py cpu --source "$cpu_release")" = "$neutral"
+test "$(python -B competition/artifacts/qwen3-4b-data-processing-cpu16/recreate-neutral.py)" = "$neutral"
 git diff --exit-code "$neutral" "$cpu_release" -- . ':(exclude)competition' \
   ':(exclude)tests/cpu/data/test_prepare_dataset_publish.py'
 git diff --exit-code "$cpu_release" HEAD -- halo/data tests/cpu/data \
-  competition/artifacts/qwen3-4b-data-processing-cpu16
+  competition/artifacts/qwen3-4b-data-processing-cpu16 \
+  ':(exclude)competition/artifacts/qwen3-4b-data-processing-cpu16/recreate-neutral.py'
 git diff --exit-code "$base" HEAD -- scripts/benchmarks/reference
-work=$(mktemp -d "${MOUNTED_SCRATCH:?}/qwen-cpu16.XXXXXXXX")
 git worktree add --detach "$work/stock" "$base"
 git worktree add --detach "$work/measured" "$neutral"
 ```
 
-The reconstruction takes the 13 measured paths from the checkout and verifies the tree `a20466472f9a7cf6365514c4a54542c202f17a38`. Both the CPU release and the combined checkout reconstruct the same measured commit. The preparation implementation and reference kit are identical between those checkouts. The CPU release also includes a publication fixture that takes its defaults from the production argument parser. The official timed comparison and both original cold runs used the measured source. From the CPU-only public commit, its original reconstruction command is `python -B competition/artifacts/qwen3-4b-data-processing-cpu16/recreate-neutral.py`. [CPU source and runtime pins](artifacts/qwen3-4b-data-processing-cpu16/preflight.json)
+The reconstruction takes the 13 measured paths from the checkout and verifies the tree `a20466472f9a7cf6365514c4a54542c202f17a38`. Both the CPU release and the combined checkout reconstruct the same measured commit. The preparation implementation and reference kit are identical between those checkouts. The CPU release also includes a publication fixture that takes its defaults from the production argument parser. The official timed comparison and both original cold runs used the measured source. [CPU source and runtime pins](artifacts/qwen3-4b-data-processing-cpu16/preflight.json)
 
 ## One cold launch per checkout
 
-Use the Linux amd64 Halo Blackwell 1.3.0 image at `public.ecr.aws/whitecircle/halo@sha256:828187917641e74394a435d907de31fb69a8d3d579dc8cf974fc009e16f4040c`. Start an unprivileged shell with `taskset -c <cpu-list> bash`, selecting one logical CPU from each of 16 distinct guest-visible cores. The measured node had one RTX 6000 PRO and 23 CPUs of visible quota. The job completed in 15.77 minutes from start. The provider echoed the configured digest, and the registry manifest and Linux amd64 configuration were verified by digest. [Hardware record](artifacts/qwen3-4b-data-processing-cpu16/hardware.json)
+The measured node had one RTX 6000 PRO and 23 CPUs of visible quota. The job completed in 15.77 minutes from start. The provider echoed the configured digest, and the registry manifest and Linux amd64 configuration were verified by digest. [Hardware record](artifacts/qwen3-4b-data-processing-cpu16/hardware.json)
 
-Run the following inside that image from each of the stock and measured checkouts. Each invocation gets its own scratch and cache directories. The command also runs unchanged from the submission checkout.
+Run the following from `"$work/stock"` and again from `"$work/measured"`. Each invocation gets its own scratch and cache directories. The command also runs unchanged from the submission checkout.
 
 ```bash
 (
@@ -60,10 +64,15 @@ The stock command took 70.846 s and the optimized command took 44.779 s, includi
 
 ## Paired reference comparison
 
-Run in the same pinned image and CPU set. Set `STOCK_CHECKOUT` to the clean stock worktree, then run from the measured worktree. The row consumes the first 100,000 ordered `id,text` records in the pinned Parquet file, appends EOS, and uses 4,096-token best-fit decreasing packing. The row has no random seed. Stock builds the shared sample. The paired launches use the same read-only sample and tokenizer files. [FineWeb-Edu file](https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu/blob/87f09149ef4734204d70ed1d046ddc9ca3f2b8f9/sample/10BT/000_00000.parquet) · [Tokenizer revision](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/tree/cdbee75f17c01a7cc42f958dc650907174af0554) · [Row config](../scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml)
+Run in the same pinned image and CPU set using the checkouts from the setup above. The row consumes the first 100,000 ordered `id,text` records in the pinned Parquet file, appends EOS, and uses 4,096-token best-fit decreasing packing. The row has no random seed. Stock builds the shared sample. The paired launches use the same read-only sample and tokenizer files. [FineWeb-Edu file](https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu/blob/87f09149ef4734204d70ed1d046ddc9ca3f2b8f9/sample/10BT/000_00000.parquet) · [Tokenizer revision](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/tree/cdbee75f17c01a7cc42f958dc650907174af0554) · [Row config](../scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml)
 
 ```bash
 set -e
+cd "$work/measured"
+test "$(git rev-parse HEAD)" = "$neutral"
+git diff --quiet "$base" HEAD -- scripts/benchmarks/reference
+status=$(git status --porcelain)
+test -z "$status"
 scratch=$(mktemp -d "${MOUNTED_SCRATCH:?}/qwen-pair.XXXXXXXX")
 export HF_HOME="$scratch/hub" HF_DATASETS_CACHE="$scratch/datasets" XDG_CACHE_HOME="$scratch/cache"
 export HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HF_HUB_DISABLE_XET=1 CUDA_VISIBLE_DEVICES=
@@ -72,11 +81,11 @@ unset HF_TOKEN HF_HUB_CACHE HUGGINGFACE_HUB_CACHE HF_HUB_OFFLINE HF_DATASETS_OFF
 unset OMP_NUM_THREADS RAYON_NUM_THREADS
 kit=scripts/benchmarks/reference/compare.py
 row=qwen3-4b-data-processing-cpu16
-base=d18283633f241412d888c2d9a3c3858698be38bd
-git diff --quiet "$base" HEAD -- scripts/benchmarks/reference
 (
-  cd "${STOCK_CHECKOUT:?}"
+  cd "$work/stock"
   test "$(git rev-parse HEAD)" = "$base"
+  status=$(git status --porcelain)
+  test -z "$status"
   python -B "$kit" data "$row" --root "$scratch/paired"
 )
 python -B - <<'PY'
@@ -128,22 +137,27 @@ Both combined launches activated 180 projections with zero fallback markers. All
 
 ## Reproduce the 4096x1 diagnostic
 
-Use the Linux amd64 Halo Hopper 1.3.0 image at `public.ecr.aws/whitecircle/halo@sha256:aaeab65bf047504335f83964f88e41575e0d7d4b7e3562392b68f297701425c5` with one visible H200. From the public clone, reconstruct the measured combined commit and compare its source to the current checkout. The CPU publication fixture is the only difference outside the hand-in files.
+Use the Linux amd64 Halo Hopper 1.3.0 image at `public.ecr.aws/whitecircle/halo@sha256:aaeab65bf047504335f83964f88e41575e0d7d4b7e3562392b68f297701425c5` with one visible H200. Mount a writable scratch volume and set `MOUNTED_SCRATCH` to its absolute path inside the container. Run both blocks in the same container shell so the worktrees and the clone's Git metadata stay visible at their original paths. The CPU publication fixture is the only difference between the combined measurement and the current checkout outside the hand-in files.
 
 ```bash
 set -e
+work=$(mktemp -d "${MOUNTED_SCRATCH:?}/qwen-sft.XXXXXXXX")
+git clone -c core.autocrlf=false -c core.eol=lf --single-branch --no-tags \
+  --branch submit/opt-hf https://github.com/saeedamiri/halo.git "$work/source"
+cd "$work/source"
 base=d18283633f241412d888c2d9a3c3858698be38bd
 combined=$(python -B competition/recreate-neutral.py combined-sft)
 test "$combined" = 7c979ce2d04f46db8ab34073249c795dbe9e549f
 test "$(git rev-parse "$combined^{tree}")" = d5bf85bd64be8b5cea59a1575b82c6a2b97be7d2
 git diff --exit-code "$combined" HEAD -- . ':(exclude)competition' \
   ':(exclude)tests/cpu/data/test_prepare_dataset_publish.py'
-work=$(mktemp -d "${MOUNTED_SCRATCH:?}/qwen-sft.XXXXXXXX")
 git worktree add --detach "$work/stock" "$base"
 git worktree add --detach "$work/combined" "$combined"
+test "$(git -C "$work/stock" rev-parse HEAD)" = "$base"
+test "$(git -C "$work/combined" rev-parse HEAD)" = "$combined"
 ```
 
-Run the four commands inside the pinned image with both worktrees and the scratch volume mounted. The stock kit fetches [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/tree/cdbee75f17c01a7cc42f958dc650907174af0554) and [UltraChat `train_sft`](https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k/tree/8049631c405ae6576f93f445c6b8166f76f5505a) at their pinned revisions. Both seeds are 42. The config runs 100 completion-only updates with Liger and FlashAttention 3 and leaves PEFT and gradient checkpointing off. [Stock row config](../scripts/benchmarks/reference/configs/qwen3-4b-sft-1gpu.yaml)
+The stock kit fetches [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/tree/cdbee75f17c01a7cc42f958dc650907174af0554) and [UltraChat `train_sft`](https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k/tree/8049631c405ae6576f93f445c6b8166f76f5505a) at their pinned revisions. Both seeds are 42. The config runs 100 completion-only updates with Liger and FlashAttention 3 and leaves PEFT and gradient checkpointing off. [Stock row config](../scripts/benchmarks/reference/configs/qwen3-4b-sft-1gpu.yaml)
 
 ```bash
 set -e
@@ -173,7 +187,7 @@ for side in stock combined; do
 done
 ```
 
-Compare each `REFERENCE_RESULT` line and the `recording.json` under each launch output. The kit builds canonical rows separately for each checkout and should yield the same `canonical.jsonl.sha256` in both arms. Check the update count, data order, labels, batch digests and losses against the [diagnostic summary](artifacts/qwen3-4b-sft-4096x1-diagnostic/diagnostic.json). In the combined launch log, look for `Enabled dual-layout FP8 compute on 180 Qwen3 SFT projections`. The registered [GPU test](../tests/gpu/kernels/test_qwen3_fp8_linear.py) runs on the combined checkout with the same toolkit settings and its own scratch caches using `PYTHONPATH="$PWD" torchrun --standalone --nproc_per_node=1 tests/gpu/kernels/test_qwen3_fp8_linear.py`.
+Compare each `REFERENCE_RESULT` line and the `recording.json` under each launch output. In each recording, `halo_commit` should match `$base` for stock or `$combined` for the combined checkout. The kit builds canonical rows separately for each checkout and should yield the same `canonical.jsonl.sha256` in both arms. Check the update count, data order, labels, batch digests and losses against the [diagnostic summary](artifacts/qwen3-4b-sft-4096x1-diagnostic/diagnostic.json). In the combined launch log, look for `Enabled dual-layout FP8 compute on 180 Qwen3 SFT projections`. The registered [GPU test](../tests/gpu/kernels/test_qwen3_fp8_linear.py) runs on the combined checkout with the same toolkit settings and its own scratch caches using `PYTHONPATH="$PWD" torchrun --standalone --nproc_per_node=1 tests/gpu/kernels/test_qwen3_fp8_linear.py`.
 
 ## Replay the archived report
 
