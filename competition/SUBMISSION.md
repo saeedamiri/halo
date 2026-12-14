@@ -29,6 +29,10 @@ python scripts/benchmarks/reference/compare.py measure qwen3-4b-data-processing-
 
 Run the command from each clean checkout in the Halo 1.3.0 image with separate empty caches. The stock and optimized commands took about 1.18 and 0.75 minutes, including downloads. [Reproduction and evidence](GOLDEN_SOLUTION.md)
 
+## Release checks
+
+The combined source passed Ruff, 772 CPU convention tests with 4,224 subtests, and 115 CPU tests including FP8, with zero skips in Halo Blackwell 1.3.0. All four registered GPU assertions passed in the separate H200 run in Halo Hopper 1.3.0. [Combined release checks and commands](GOLDEN_SOLUTION.md#combined-release-checks)
+
 ## What it builds on
 
 The benchmark uses Halo's stock reference kit, the public Qwen3 tokenizer and FineWeb-Edu. The manifest declares no additional work under `builds_on`.

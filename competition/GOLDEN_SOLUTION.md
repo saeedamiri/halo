@@ -5,6 +5,7 @@ The official FineWeb-Edu comparison measured a **24.676×** increase in preparat
 The preparation path verifies the tokenizer files and live tokenizer state. Native byte-level BPE encodes the prefix needed for packing and uses the standard tokenizer when a document falls outside native coverage. The streaming reader overlaps Parquet decoding with bounded, ordered packing work. The native best-fit decreasing packer and Arrow writer preserve the stock ordering and sequence boundaries. [Implementation guide](../agent-docs/data/dataset-preparation.md)
 
 - [Reproduce the CPU16 result](#public-cpu-checkouts)
+- [Verify the combined release](#combined-release-checks)
 - [Try the opt-in H200 training path](#how-the-training-path-works)
 - [Inspect the historical H200 grid](#replay-the-archived-report)
 
@@ -126,6 +127,100 @@ On the measured source, Ruff and 72 focused data tests passed. The offline CPU c
 The follow-up used the same pinned Halo image. A stock control with an empty cache reproduced the nine missing-fixture failures. The release tree passed Ruff, the full CPU conventions suite and the three touched CPU data modules after seeding the public test cache and removing the inherited MKL thread override. [Release check results and commands](artifacts/qwen3-4b-data-processing-cpu16/release-checks.md)
 
 The CPU16 row measures dataset preparation. It runs with CUDA masked and never enters the SFT code.
+
+## Combined release checks
+
+The combined checkout passed Ruff and the offline CPU checks in the same pinned
+Linux amd64 Halo Blackwell 1.3.0 image used for CPU16. The job ran on an RTX PRO 6000
+Blackwell host with CUDA masked. The recorded image setting matched the public registry
+manifest. [CPU-only release checks](artifacts/qwen3-4b-data-processing-cpu16/release-checks.md)
+
+| Check | Combined release outcome |
+| --- | --- |
+| Empty-cache stock control | All nine expected offline `config.json` lookup failures reproduced |
+| Public fixture seed | Four snapshots resolved, and the cache contents stayed stable during the checks |
+| Ruff on touched Python paths | Passed |
+| Full CPU conventions | 772 tests and 4,224 subtests passed, zero skips |
+| Four touched CPU modules, including FP8 | 115 tests passed, zero skips |
+
+The checked commit `cf33327dd7d665ad456713d8bc1b211bec775c18` uses the combined
+release's exact file modes and blobs outside `competition/` and stock metadata
+inside it. From `"$work/source"` in the [Blackwell setup](#public-cpu-checkouts),
+rebuild that tree from the public checkout and verify the unchanged stock kit and fixtures.
+
+```bash
+set -e
+cd "$work/source"
+projected=$(
+  {
+    git ls-tree HEAD | awk -F '\t' '$2 != "competition"'
+    git ls-tree "$base" -- competition
+  } | git mktree
+)
+test "$projected" = 5f248eb1dd0494251b5b664e5b01936c5d7df17d
+git diff --exit-code "$base" HEAD -- scripts/benchmarks/reference tests/cpu/conventions tests/common tests/conftest.py
+```
+
+In the same shell, seed the four public fixtures in a fresh scratch cache before going
+offline. The Ling default ref points to the pinned stock revision. To reproduce the
+empty-cache control, first run the nine `conventions_failed_tests` selectors from the
+[original CPU check record](artifacts/qwen3-4b-data-processing-cpu16/checks.json)
+in `"$work/stock"` with `HF_HUB_OFFLINE=1`, `HF_DATASETS_OFFLINE=1`,
+`TRANSFORMERS_OFFLINE=1` and a separate empty Hub cache.
+Expect seven full-attention and two linear-attention config lookup failures.
+
+```bash
+set -e
+checks=$(mktemp -d "${MOUNTED_SCRATCH:?}/qwen-checks.XXXXXXXX")
+export HOME="$checks/seed-home" HF_HOME="$checks/seed-home/hf" HF_HUB_CACHE="$checks/hub"
+export HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HF_HUB_DISABLE_XET=1 CUDA_VISIBLE_DEVICES=
+unset HF_TOKEN HF_HUB_OFFLINE HF_DATASETS_OFFLINE TRANSFORMERS_OFFLINE MKL_NUM_THREADS
+mkdir -p "$HOME"
+python -B - <<'PY'
+import os
+from pathlib import Path
+
+from huggingface_hub import snapshot_download
+from tests.common.models import (
+    BAILING_MOE_LING_MINI, BAILING_MOE_RING_MINI, GPT_OSS_20B, PINNED_REVISIONS, QWEN3_0_6B,
+)
+
+config_files = ["config.json", "*.py"]
+tokenizer_files = ["config.json", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "*.jinja"]
+for repo, files in (
+    (BAILING_MOE_LING_MINI, config_files), (BAILING_MOE_RING_MINI, config_files),
+    (GPT_OSS_20B, tokenizer_files), (QWEN3_0_6B, tokenizer_files),
+):
+    revision = PINNED_REVISIONS.get(repo)
+    snapshot_download(repo, revision=revision or "main", allow_patterns=files, token=False)
+    if revision:
+        ref = Path(os.environ["HF_HUB_CACHE"]) / ("models--" + repo.replace("/", "--")) / "refs" / "main"
+        ref.parent.mkdir(parents=True, exist_ok=True)
+        ref.write_text(revision, encoding="ascii")
+PY
+
+export HOME="$checks/test-home" TMPDIR="$checks/tmp" XDG_CACHE_HOME="$checks/cache"
+export HF_HOME="$checks/test-hub-home" HF_DATASETS_CACHE="$checks/datasets"
+mkdir -p "$HOME" "$TMPDIR"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false
+export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HALO_TEST_REQUIRE_HUB_CACHE=1
+
+python -B -m ruff check --no-cache halo/data/pipeline/coordinated_map.py halo/data/preprocessed \
+  halo/kernels/fp8_dual_cast.py halo/kernels/fp8_linear.py halo/model_loading/qwen3_fp8.py \
+  scripts/training/sft.py tests/cpu/data/test_parquet_snappy.py \
+  tests/cpu/data/test_prepare_dataset_publish.py tests/cpu/data/test_qwen3_native_preparation.py \
+  tests/cpu/model_loading/test_qwen3_fp8_sft.py tests/gpu/kernels/test_qwen3_fp8_linear.py tests/gpu/manifest.py
+python -B -m pytest -q -m cpu -p no:cacheprovider -rfsE tests/cpu/conventions
+python -B -m pytest -q -m cpu -p no:cacheprovider -rfsE \
+  tests/cpu/data/test_parquet_snappy.py tests/cpu/data/test_prepare_dataset_publish.py \
+  tests/cpu/data/test_qwen3_native_preparation.py tests/cpu/model_loading/test_qwen3_fp8_sft.py
+```
+
+The separate H200 diagnostic used Halo Hopper 1.3.0 and passed all four registered
+GPU assertions with zero skips. They cover layout casts, nonfinite casts, nonfinite
+products and installed projections through a BF16 optimizer update and state reload.
+The diagnostic checkout used the same runtime files and the earlier CPU publication
+test fixture. [GPU checks and source](artifacts/qwen3-4b-sft-4096x1-diagnostic/README.md)
 
 ## How the training path works
 
