@@ -1,0 +1,121 @@
+{
+  "source": {
+    "stock": "d18283633f241412d888c2d9a3c3858698be38bd",
+    "tested": "7c979ce2d04f46db8ab34073249c795dbe9e549f",
+    "tested_tree": "d5bf85bd64be8b5cea59a1575b82c6a2b97be7d2",
+    "staged": "199dfec6da442171519841e6f8a56ebd85da3bd9"
+  },
+  "runtime": {
+    "gpu": "H200",
+    "gpus": 1,
+    "image": "public.ecr.aws/whitecircle/halo@sha256:aaeab65bf047504335f83964f88e41575e0d7d4b7e3562392b68f297701425c5",
+    "halo": "1.3.0",
+    "python": "3.12",
+    "cuda": "13.0",
+    "torch": "2.11.0+cu130",
+    "triton": "3.6.0",
+    "triton_distribution": "3.6.0+git5d72932fc5.nv26.3",
+    "liger_kernel": "0.8.4",
+    "transformers": "5.24.1"
+  },
+  "row": "qwen3-4b-sft-1gpu",
+  "shape": "4096x1",
+  "recipe": {
+    "config": "scripts/benchmarks/reference/configs/qwen3-4b-sft-1gpu.yaml",
+    "model": "Qwen/Qwen3-4B-Instruct-2507",
+    "model_revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "dataset": "HuggingFaceH4/ultrachat_200k",
+    "dataset_revision": "8049631c405ae6576f93f445c6b8166f76f5505a",
+    "dataset_split": "train_sft",
+    "canonical_sha256": "4c6220119bc3b3aae3eb879a2b9396914c66a81bf408bdfc735f38f39fe814e0",
+    "seed": 42,
+    "data_seed": 42,
+    "completion_only_loss": true,
+    "liger": true,
+    "attention": "FlashAttention 3",
+    "peft": false,
+    "gradient_checkpointing": false,
+    "report_to": "none",
+    "optimizer": "AdamWBF16",
+    "fp8_opt_in": "HALO_QWEN3_SFT_FP8_DUAL=1"
+  },
+  "registered_device_test": {
+    "path": "tests/gpu/kernels/test_qwen3_fp8_linear.py",
+    "sha256": "022762560b65816cf7dbc2bbc86e9033967c3dc9896d62e2c48bb38738f9cf31",
+    "elapsed_seconds": 19.233,
+    "cast_layouts": true,
+    "nonfinite_cast_layouts": true,
+    "nonfinite_products": true,
+    "sft_projections": true
+  },
+  "launches": [
+    {
+      "role": "stock",
+      "cache": "cold",
+      "updates": 100,
+      "wall_seconds": 155.204,
+      "steady_tokens_per_second_per_gpu": 16708.86,
+      "fp8_projections": 0,
+      "fallback_marker": false
+    },
+    {
+      "role": "stock",
+      "cache": "cached",
+      "updates": 100,
+      "wall_seconds": 55.234,
+      "steady_tokens_per_second_per_gpu": 16783.29,
+      "fp8_projections": 0,
+      "fallback_marker": false
+    },
+    {
+      "role": "combined",
+      "cache": "cold",
+      "updates": 100,
+      "wall_seconds": 171.436,
+      "steady_tokens_per_second_per_gpu": 17208.44,
+      "fp8_projections": 180,
+      "fallback_marker": false
+    },
+    {
+      "role": "combined",
+      "cache": "cached",
+      "updates": 100,
+      "wall_seconds": 55.084,
+      "steady_tokens_per_second_per_gpu": 17415.09,
+      "fp8_projections": 180,
+      "fallback_marker": false
+    }
+  ],
+  "checks": {
+    "ordered_canonical_rows": 100,
+    "matching_rank_zero_batch_digests": 100,
+    "tokens_per_update": 4096,
+    "prepared_rows_match": true,
+    "labels_match": true,
+    "stock_optimizer_update_diagnostic_passed": true,
+    "parameters_stepped_per_update": 398,
+    "max_optimizer_steps_per_parameter_per_update": 1,
+    "finite_losses": true,
+    "finite_gradient_norms": true,
+    "stock_step_one_loss_band_passed": true,
+    "stock_later_loss_bands_passed": true,
+    "steady_first_step": 6,
+    "steady_last_step": 100,
+    "loss_mean_first_step": 2,
+    "loss_mean_last_step": 100,
+    "mean_loss_limit_percent": 0.5,
+    "combined_cold_mean_loss_delta_percent": 0.2363,
+    "combined_cached_mean_loss_delta_percent": 0.3077
+  },
+  "elapsed_seconds": {
+    "queue": 6.099,
+    "job_runtime": 464.955,
+    "creation_to_finish": 471.054,
+    "job_start_to_cold_pair": 406.975,
+    "job_start_to_fourth_launch": 462.073,
+    "job_start_to_publication_witness": 462.170,
+    "guest_start_to_cold_pair": 407.139,
+    "guest_start_to_fourth_launch": 462.397,
+    "guest_start_to_finish": 462.411
+  }
+}

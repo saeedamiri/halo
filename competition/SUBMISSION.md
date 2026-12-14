@@ -1,4 +1,4 @@
-# Qwen3-4B packed data preparation
+# Qwen3-4B packed data preparation and opt-in SFT
 
 | | |
 | --- | --- |
@@ -14,6 +14,8 @@
 ## What changed
 
 The preparation path verifies the Qwen3 tokenizer and streams local Parquet text to native tokenization and packing workers. It writes packed Arrow batches in source group order. Inputs outside native coverage use the standard path.
+
+An opt-in H200 training path uses FP8 matrix products for selected SFT projections and keeps BF16 weights and optimizer moments. [Training path and measurements](GOLDEN_SOLUTION.md#how-the-training-path-works)
 
 ## Result
 
@@ -33,7 +35,7 @@ The benchmark uses Halo's stock reference kit, the public Qwen3 tokenizer and Fi
 
 ## Limits
 
-Training follows the stock BF16 path. Training step time and full-run gain are unmeasured. An empty-cache stock control reproduced the original nine convention failures. After seeding public fixtures, the release source passed Ruff, 772 CPU convention tests and 94 focused CPU data tests in the same pinned Halo image. [Release checks](artifacts/qwen3-4b-data-processing-cpu16/release-checks.md)
+The principal result covers CPU preparation. The H200 diagnostic measures one shape on the combined source, and the full SFT grid belongs to the earlier FP8-only source. Full-run gain is unmeasured. [H200 diagnostic](artifacts/qwen3-4b-sft-4096x1-diagnostic/README.md) · [Historical grid](GOLDEN_SOLUTION.md#replay-the-archived-report) · [CPU release checks](artifacts/qwen3-4b-data-processing-cpu16/release-checks.md)
 
 ## Acknowledgment
 

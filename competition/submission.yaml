@@ -1,10 +1,11 @@
 schema: 1
 track: "opt-hf"
 partner_tracks: []
-title: "Faster packed data preparation for Qwen3-4B"
+title: "Faster packed data preparation for Qwen3-4B with opt-in FP8 SFT"
 description: >-
   Verify the Qwen3 tokenizer snapshot and stream local Parquet text through native tokenization and packing.
   Write packed Arrow batches in source group order, preserving token IDs and sequence boundaries.
+  An opt-in path uses FP8 products for selected H200 SFT projections with BF16 weights and optimizer moments.
 base_commit: "d18283633f241412d888c2d9a3c3858698be38bd"
 
 run:
@@ -64,6 +65,8 @@ builds_on: []
 writeup: "https://huggingface.co/spaces/Saeied/halo-qwen"
 artifacts:
   - "competition/artifacts/qwen3-4b-data-processing-cpu16/"
+  - "competition/artifacts/qwen3-4b-sft-4096x1-diagnostic/"
+  - "competition/artifacts/qwen3-4b-sft-1gpu/"
 agents:
   - {name: "Codex", model: "Sol 6.2"}
   - {name: "Gemini", model: "Neon"}
@@ -72,10 +75,13 @@ notes: >-
   Cold stock and optimized commands took 70.84597334393766 and 44.77860495704226 seconds respectively from empty
   caches, including public downloads and the data build. The paired comparison took 237.1 seconds. The CPU-only
   runs used a host with one RTX 6000 PRO and CUDA masked. The artifact directory holds the official report,
-  redacted benchmark and test logs, launch records and packed-output readbacks.
+  redacted benchmark and test logs, launch records and packed-output readbacks. See competition/GOLDEN_SOLUTION.md
+  for the one-point H200 diagnostic on the combined source and the archived FP8-only H200 grid.
 limitations: >-
-  The result covers offline packed raw-text preparation. Training uses the stock BF16 path. Training step time
-  and full training duration are unmeasured. Ruff and all 72 focused data tests passed. The in-image offline CPU
+  The result covers offline packed raw-text preparation. BF16 is the default training path. The combined H200
+  diagnostic covers one shape, and the archived H200 grid timed its first comparison after the 30-minute limit.
+  Full training duration is unmeasured. Ruff and all 72 focused data tests passed on the measured CPU source.
+  The in-image offline CPU
   conventions run reported 9 failures, 759 passes and 4 skips. A stock control in the same pinned image reproduced
   the 9 missing-cache failures. The follow-up release check seeded public fixtures and cleared the inherited MKL
   thread override. Ruff, 772 CPU convention tests, 4213 subtests and 94 focused CPU data tests passed with zero
