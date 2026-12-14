@@ -1,6 +1,6 @@
 # Combined H200 SFT evidence
 
-Steady SFT throughput rose **11.45%** on one H200 at the geometric mean across nine fitting shapes. The unchanged Halo reference kit ran the complete `qwen3-4b-sft-1gpu` row with three interleaved repeats per side. It assigned a factor of 1.0 to two batch-one changes within its noise margin. At 16k both row entries use the same fitting batch-one result. At 32k both entries share the paired out-of-memory result at batch one. All fitting repeats passed the stock input, batch, order and loss checks. [Stock report](report.txt) · [Unrounded result](reference/result.json)
+On one H200, steady SFT throughput rose **11.45%** by the stock kit's geometric mean over nine shapes that fit both revisions. The unchanged Halo reference kit ran the complete `qwen3-4b-sft-1gpu` row with three interleaved repeats per side. The two smallest batch-one shapes used the BF16 fallback, and the kit assigned those changes a factor of 1.0 under its noise rule. At 16k both row entries use the same fitting batch-one result. At 32k both entries share the paired out-of-memory result at batch one. All fitting repeats passed the stock input, batch, order and loss checks. [Stock report](report.txt) · [Unrounded result](reference/result.json)
 
 The grid took 7,248.9 seconds from comparison start, including 7,076.6 seconds in its recorded launches. The rate covers the training-step window in the stock row. Full training duration is unmeasured.
 
@@ -8,7 +8,7 @@ Stock was `d18283633f241412d888c2d9a3c3858698be38bd`. The measured combined revi
 
 ## Early cold pair
 
-The job ran the stock and combined `4096x1` commands in separate clean checkouts with empty caches before starting the grid. Both used the same ordered inputs, labels, optimizer updates and canonical data hash. Their losses passed the stock checks against the corresponding grid repeats. The combined launch activated 180 projections with zero fallback markers. [Stock cold command](cold-base.txt) · [Combined cold command](cold-head.txt)
+The job ran the stock and combined `4096x1` commands in separate clean checkouts with empty caches before starting the grid. They used the same ordered inputs, labels and canonical data, and stepped the same parameters at each optimizer update. Their losses passed the stock checks against the corresponding grid repeats. The combined launch activated 180 projections with zero fallback markers. [Stock cold command](cold-base.txt) · [Combined cold command](cold-head.txt)
 
 | Isolated cold command | Stock | Combined |
 | --- | ---: | ---: |
