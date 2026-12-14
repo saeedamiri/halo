@@ -52,6 +52,17 @@ SNAPSHOTS = {
         "7c979ce2d04f46db8ab34073249c795dbe9e549f",
         1797120000,
     ),
+    "combined-grid": (
+        (
+            *CPU_PATHS,
+            *FP8_PATHS,
+            "agent-docs/reference/configuration-reference.md",
+            "tests/cpu/data/test_prepare_dataset_publish.py",
+        ),
+        "5f248eb1dd0494251b5b664e5b01936c5d7df17d",
+        "cf33327dd7d665ad456713d8bc1b211bec775c18",
+        1700000000,
+    ),
 }
 
 
