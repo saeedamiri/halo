@@ -1,0 +1,14 @@
+{
+  "cold_provider_witness_seconds": 260.5750000476837,
+  "four_launch_estimate_seconds": 475.9637693919358,
+  "guest_start_before_provider_start_seconds": 0.09170103073120117,
+  "isolated_launches_measured": 2,
+  "recorded_launch_seconds": {
+    "base": 119.9390572119737,
+    "head": 118.04282748399419
+  },
+  "slowest_grid_repeat_seconds": {
+    "base": 48.8,
+    "head": 47.1
+  }
+}

@@ -1,0 +1,1062 @@
+/usr/local/lib/python3.12/dist-packages/transformers/training_args.py:1541: FutureWarning: `gradient_checkpointing` is deprecated and will be removed in v6. Use `activation_checkpointing` instead.
+  warnings.warn(f"`{old}` is deprecated and will be removed in v6. Use `{new}` instead.", FutureWarning)
+[INFO|training_args.py:1845] [clock] >> PyTorch: setting up devices
+[clock] - INFO - halo.runtime.filesystem - Shared-filesystem scope: {'DIST_SHARED_FILESYSTEM': 'shared', 'DIST_INPUT_SHARED_FILESYSTEM': 'shared', 'DIST_OUTPUT_SHARED_FILESYSTEM': 'shared'} (set DIST_SHARED_FILESYSTEM=0 for per-node local storage).
+[INFO|configuration_utils.py:1037] [clock] >> loading configuration file config.json from cache at /tmp/[run-root]/hf/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554/config.json
+[INFO|configuration_utils.py:1109] [clock] >> Model config Qwen3Config {
+  "architectures": [
+    "Qwen3ForCausalLM"
+  ],
+  "attention_bias": false,
+  "attention_dropout": 0.0,
+  "bos_token_id": 151643,
+  "dtype": "bfloat16",
+  "eos_token_id": 151645,
+  "head_dim": 128,
+  "hidden_act": "silu",
+  "hidden_size": 2560,
+  "initializer_range": 0.02,
+  "intermediate_size": 9728,
+  "layer_types": [
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention"
+  ],
+  "max_position_embeddings": 262144,
+  "max_window_layers": 36,
+  "model_type": "qwen3",
+  "num_attention_heads": 32,
+  "num_hidden_layers": 36,
+  "num_key_value_heads": 8,
+  "pad_token_id": null,
+  "rms_norm_eps": 1e-06,
+  "rope_parameters": {
+    "rope_theta": 5000000,
+    "rope_type": "default"
+  },
+  "sliding_window": null,
+  "tie_word_embeddings": true,
+  "transformers_version": "5.24.1",
+  "use_cache": true,
+  "use_sliding_window": false,
+  "vocab_size": 151936
+}
+
+[clock] - INFO - halo.distributed.parallelism_config - ============================================================
+PARALLELISM: DATA PARALLEL
+  World: 1 (1 nodes × 1 GPUs)
+  Data parallel: 1 distinct batches
+  Gradient sync: 1 ranks
+============================================================
+[clock] - INFO - halo.data.sources.loading - Detected pre-processed dataset at /tmp/[run-root]/data/data/qwen3-4b-sft-1gpu/s1024/halo
+[clock] - INFO - halo.data.pipeline.coordinated_map - [loading dataset /tmp/[run-root]/data/data/qwen3-4b-sft-1gpu/s1024/halo] Main (rank 0)...
+[clock] - INFO - halo.data.sources.loading - Loading dataset from local path: /tmp/[run-root]/data/data/qwen3-4b-sft-1gpu/s1024/halo
+[clock] - INFO - halo.data.pipeline.coordinated_map - [loading dataset /tmp/[run-root]/data/data/qwen3-4b-sft-1gpu/s1024/halo] Main (rank 0) completed
+[INFO|configuration_utils.py:1037] [clock] >> loading configuration file config.json from cache at /tmp/[run-root]/hf/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554/config.json
+[INFO|configuration_utils.py:1109] [clock] >> Model config Qwen3Config {
+  "architectures": [
+    "Qwen3ForCausalLM"
+  ],
+  "attention_bias": false,
+  "attention_dropout": 0.0,
+  "bos_token_id": 151643,
+  "dtype": "bfloat16",
+  "eos_token_id": 151645,
+  "head_dim": 128,
+  "hidden_act": "silu",
+  "hidden_size": 2560,
+  "initializer_range": 0.02,
+  "intermediate_size": 9728,
+  "layer_types": [
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention"
+  ],
+  "max_position_embeddings": 262144,
+  "max_window_layers": 36,
+  "model_type": "qwen3",
+  "num_attention_heads": 32,
+  "num_hidden_layers": 36,
+  "num_key_value_heads": 8,
+  "pad_token_id": null,
+  "rms_norm_eps": 1e-06,
+  "rope_parameters": {
+    "rope_theta": 5000000,
+    "rope_type": "default"
+  },
+  "sliding_window": null,
+  "tie_word_embeddings": true,
+  "transformers_version": "5.24.1",
+  "use_cache": true,
+  "use_sliding_window": false,
+  "vocab_size": 151936
+}
+
+
+Fetching 13 files:   0%|          | 0/13 [00:00<?, ?it/s]
+Fetching 13 files: 100%|██████████| 13/13 [00:00<00:00, 1751.67it/s]
+[INFO|configuration_utils.py:1037] [clock] >> loading configuration file config.json from cache at /tmp/[run-root]/hf/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554/config.json
+[INFO|configuration_utils.py:1109] [clock] >> Model config Qwen3Config {
+  "architectures": [
+    "Qwen3ForCausalLM"
+  ],
+  "attention_bias": false,
+  "attention_dropout": 0.0,
+  "bos_token_id": 151643,
+  "dtype": "bfloat16",
+  "eos_token_id": 151645,
+  "head_dim": 128,
+  "hidden_act": "silu",
+  "hidden_size": 2560,
+  "initializer_range": 0.02,
+  "intermediate_size": 9728,
+  "layer_types": [
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention"
+  ],
+  "max_position_embeddings": 262144,
+  "max_window_layers": 36,
+  "model_type": "qwen3",
+  "num_attention_heads": 32,
+  "num_hidden_layers": 36,
+  "num_key_value_heads": 8,
+  "pad_token_id": null,
+  "rms_norm_eps": 1e-06,
+  "rope_parameters": {
+    "rope_theta": 5000000,
+    "rope_type": "default"
+  },
+  "sliding_window": null,
+  "tie_word_embeddings": true,
+  "transformers_version": "5.24.1",
+  "use_cache": true,
+  "use_sliding_window": false,
+  "vocab_size": 151936
+}
+
+[clock] - INFO - halo.models.attention.selection - flash_attention_3 is this GPU's flash backend (flash_attn_3 installed); model-level checks may move a model off it.
+[clock] - WARNING - halo.models.attention.backend_setup - cuDNN SDPA is off on this SM 9.0 GPU: cuDNN 9.19.0 returns NaN in the query gradient of a masked call at a key length 64 mod 128 (pytorch/pytorch#196678), which a padded batch hits as a skipped optimizer step. Masked SDPA calls run the mem-efficient kernel instead. cuDNN 9.26.0 lifts this.
+[clock] - INFO - halo.model_loading.liger.dispatch - Applying Liger Kernel for qwen3: {'rope': True, 'cross_entropy': True, 'fused_linear_cross_entropy': False, 'rms_norm': True, 'swiglu': True}
+[clock] - INFO - halo.model_loading.liger.dispatch - ✓ Liger Kernel applied for qwen3
+[INFO|configuration_utils.py:1037] [clock] >> loading configuration file config.json from cache at /tmp/[run-root]/hf/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554/config.json
+[INFO|configuration_utils.py:1109] [clock] >> Model config Qwen3Config {
+  "architectures": [
+    "Qwen3ForCausalLM"
+  ],
+  "attention_bias": false,
+  "attention_dropout": 0.0,
+  "bos_token_id": 151643,
+  "dtype": "bfloat16",
+  "eos_token_id": 151645,
+  "head_dim": 128,
+  "hidden_act": "silu",
+  "hidden_size": 2560,
+  "initializer_range": 0.02,
+  "intermediate_size": 9728,
+  "layer_types": [
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention"
+  ],
+  "max_position_embeddings": 262144,
+  "max_window_layers": 36,
+  "model_type": "qwen3",
+  "num_attention_heads": 32,
+  "num_hidden_layers": 36,
+  "num_key_value_heads": 8,
+  "pad_token_id": null,
+  "rms_norm_eps": 1e-06,
+  "rope_parameters": {
+    "rope_theta": 5000000,
+    "rope_type": "default"
+  },
+  "sliding_window": null,
+  "tie_word_embeddings": true,
+  "transformers_version": "5.24.1",
+  "use_cache": true,
+  "use_sliding_window": false,
+  "vocab_size": 151936
+}
+
+[INFO|modeling_utils.py:764] [clock] >> loading weights file model.safetensors from cache at /tmp/[run-root]/hf/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554/model.safetensors.index.json
+[INFO|configuration_utils.py:1154] [clock] >> Generate config GenerationConfig {
+  "bos_token_id": 151643,
+  "eos_token_id": 151645,
+  "output_attentions": false,
+  "output_hidden_states": false,
+  "use_cache": true
+}
+
+
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]
+Loading weights:   1%|          | 3/398 [00:00<00:14, 27.37it/s]
+Loading weights:  12%|█▏        | 47/398 [00:00<00:01, 252.20it/s]
+Loading weights:  20%|██        | 80/398 [00:00<00:01, 279.15it/s]
+Loading weights:  28%|██▊       | 113/398 [00:00<00:01, 281.30it/s]
+Loading weights:  37%|███▋      | 148/398 [00:00<00:00, 299.19it/s]
+Loading weights:  45%|████▌     | 181/398 [00:00<00:00, 302.96it/s]
+Loading weights:  55%|█████▍    | 217/398 [00:00<00:00, 284.06it/s]
+Loading weights:  66%|██████▋   | 264/398 [00:00<00:00, 335.17it/s]
+Loading weights:  75%|███████▌  | 299/398 [00:00<00:00, 334.81it/s]
+Loading weights:  84%|████████▍ | 334/398 [00:01<00:00, 322.91it/s]
+Loading weights:  92%|█████████▏| 368/398 [00:01<00:00, 322.62it/s]
+Loading weights: 100%|██████████| 398/398 [00:01<00:00, 307.63it/s]
+[INFO|configuration_utils.py:1110] [clock] >> loading configuration file generation_config.json from cache at /tmp/[run-root]/hf/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554/generation_config.json
+[INFO|configuration_utils.py:1154] [clock] >> Generate config GenerationConfig {
+  "bos_token_id": 151643,
+  "do_sample": true,
+  "eos_token_id": [
+    151645,
+    151643
+  ],
+  "pad_token_id": 151643,
+  "temperature": 0.7,
+  "top_k": 20,
+  "top_p": 0.8
+}
+
+[clock] - INFO - halo.model_loading.buffer_repair - Fixed 1 rotary embedding inv_freq buffer(s) to float32
+[clock] - INFO - halo.model_loading.parallel.loader - Model loaded with standard DDP
+[clock] - INFO - halo.model_loading.qwen3_fp8 - Enabled dual-layout FP8 compute on 108 Qwen3 SFT projections at 16384 tokens per micro-batch
+[clock] - INFO - halo.entrypoints.model_setup - Tokenizer: Qwen2Tokenizer(name_or_path='Qwen/Qwen3-4B-Instruct-2507', vocab_size=151643, model_max_length=1024, padding_side='right', truncation_side='right', special_tokens={'eos_token': '<|im_end|>', 'pad_token': '<|endoftext|>'}, added_tokens_decoder={
+	151643: AddedToken("<|endoftext|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	151644: AddedToken("<|im_start|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	151645: AddedToken("<|im_end|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	151646: AddedToken("<|object_ref_start|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	151647: AddedToken("<|object_ref_end|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	151648: AddedToken("<|box_start|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	151649: AddedToken("<|box_end|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	151650: AddedToken("<|quad_start|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	151651: AddedToken("<|quad_end|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	151652: AddedToken("<|vision_start|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	151653: AddedToken("<|vision_end|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	151654: AddedToken("<|vision_pad|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	151655: AddedToken("<|image_pad|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	151656: AddedToken("<|video_pad|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	151657: AddedToken("<tool_call>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=False),
+	151658: AddedToken("</tool_call>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=False),
+	151659: AddedToken("<|fim_prefix|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=False),
+	151660: AddedToken("<|fim_middle|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=False),
+	151661: AddedToken("<|fim_suffix|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=False),
+	151662: AddedToken("<|fim_pad|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=False),
+	151663: AddedToken("<|repo_name|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=False),
+	151664: AddedToken("<|file_sep|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=False),
+	151665: AddedToken("<tool_response>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=False),
+	151666: AddedToken("</tool_response>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=False),
+	151667: AddedToken("<think>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=False),
+	151668: AddedToken("</think>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=False),
+})
+[clock] - INFO - halo.entrypoints.model_setup - Model config: Qwen3Config {
+  "_halo_liger_applied_config": {
+    "cross_entropy": true,
+    "fused_linear_cross_entropy": false,
+    "rms_norm": true,
+    "rope": true,
+    "swiglu": true
+  },
+  "_halo_sinks_reset": true,
+  "architectures": [
+    "Qwen3ForCausalLM"
+  ],
+  "attention_bias": false,
+  "attention_dropout": 0.0,
+  "bos_token_id": 151643,
+  "dtype": "bfloat16",
+  "eos_token_id": 151645,
+  "head_dim": 128,
+  "hidden_act": "silu",
+  "hidden_size": 2560,
+  "initializer_range": 0.02,
+  "intermediate_size": 9728,
+  "layer_types": [
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention"
+  ],
+  "max_position_embeddings": 262144,
+  "max_window_layers": 36,
+  "model_type": "qwen3",
+  "num_attention_heads": 32,
+  "num_hidden_layers": 36,
+  "num_key_value_heads": 8,
+  "pad_token_id": 151643,
+  "rms_norm_eps": 1e-06,
+  "rope_parameters": {
+    "rope_theta": 5000000,
+    "rope_type": "default"
+  },
+  "sliding_window": null,
+  "tie_word_embeddings": true,
+  "transformers_version": "5.24.1",
+  "use_cache": true,
+  "use_sliding_window": false,
+  "vocab_size": 151936
+}
+
+[clock] - WARNING - halo.data.preprocessed.metadata - Preprocessed dataset was prepared with render settings the training config does not state (conversation_field: prepared='messages' vs this run's default='prompt'). Rendering is baked, so the PREPARED value is what trained; set these explicitly in the YAML to silence this.
+[clock] - INFO - halo.data.collators.factory - ℹ️ Using DataCollatorForLanguageModelingWithVarlen (TRL's, with the one-document varlen set)
+[clock] - INFO - halo.entrypoints.data_setup - Example(s) from train dataset:
+[clock] - INFO - halo.entrypoints.data_setup - {'input_ids': [151644, 872, 198, 9485, 11221, 3796, 311, 3772, 5980, 21386, 320, 78795, 220, 21, 13, 15, 44662, 10392, 2210, 220, 19, 13, 15, 44662, 4270, 44168, 220, 18, 13, 15, 10, 47175, 220, 17, 13, 15, 44662, 34906, 24078, 220, 20, 13, 15, 10, 568, 3555, 6912, 2319, 1079, 358, 1667, 5267, 1925, 697, 25326, 6816, 609, 50219, 25326, 14158, 11, 498, 646, 6707, 1473, 279, 14246, 2168, 315, 264, 1985, 389, 19548, 553, 27362, 825, 315, 279, 6912, 594, 5798, 3419, 5003, 4894, 7771, 11101, 6816, 609, 50219, 25326, 14158, 686, 1431, 3037, 279, 14246, 1985, 2168, 1101, 553, 68607, 916, 429, 1985, 2168, 28574, 624, 21468, 419, 4565, 3796, 311, 678, 14158, 315, 279, 6912, 476, 1101, 3151, 6174, 438, 10007, 304, 279, 1467, 3684, 30, 151645, 198, 151644, 77091, 198, 1986, 4565, 1172, 16790, 311, 11101, 6816, 323, 50219, 25326, 14158, 315, 279, 3772, 5980, 21386, 10007, 304, 279, 1467, 3684, 13, 151645, 198, 151644, 872, 198, 6713, 498, 8474, 752, 1526, 279, 1882, 315, 27362, 279, 14246, 2168, 19548, 4565, 389, 847, 11101, 6816, 323, 50219, 25326, 14158, 30, 151645, 198, 151644, 77091, 198, 39814, 11, 1588, 525, 279, 7354, 311, 7283, 279, 14246, 2168, 19548, 4565, 389, 697, 11101, 6816, 323, 50219, 25326, 14158, 1447, 16, 13, 2835, 304, 311, 697, 95025, 2692, 323, 728, 311, 697, 8105, 9129, 624, 17, 13, 9189, 389, 46334, 6912, 369, 279, 3772, 5980, 6912, 498, 525, 1667, 624, 18, 13, 81739, 311, 279, 11101, 6816, 476, 50219, 25326, 3772, 1380, 498, 1366, 311, 7283, 279, 14246, 2168, 19548, 4565, 624, 19, 13, 3085, 279, 3772, 1787, 11, 4205, 389, 279, 3772, 594, 6243, 320, 54727, 8, 4603, 304, 279, 1909, 7950, 9131, 624, 20, 13, 758, 279, 5003, 6945, 429, 7952, 11, 1401, 369, 458, 2999, 29829, 364, 1906, 3037, 6, 476, 364, 1906, 19548, 23569, 21, 13, 1416, 2500, 11, 3293, 364, 7812, 14246, 2168, 389, 19548, 23569, 22, 13, 10255, 279, 4344, 323, 17124, 279, 11101, 14, 51943, 11101, 2150, 311, 1490, 279, 2456, 382, 2679, 498, 2299, 3432, 12264, 9271, 279, 6243, 11, 279, 1850, 3166, 311, 653, 374, 8300, 311, 697, 6912, 594, 9705, 11, 2474, 279, 3728, 323, 54302, 315, 5003, 646, 13289, 1948, 21386, 13, 151645, 198, 151644, 872, 198, 6713, 498, 3410, 752, 448, 264, 2656, 311, 279, 9705, 369, 847, 6912, 30, 151645, 198, 151644, 77091, 198, 40, 1513, 944, 614, 2615, 311, 697, 3553, 594, 6912, 1995, 13, 4354, 11, 498, 646, 5990, 1477, 279, 9705, 369, 697, 6912, 553, 2087, 311, 279, 8061, 1437, 6912, 3553, 11, 9271, 697, 6912, 323, 18458, 389, 279, 364, 23362, 6, 2656, 7407, 304, 279, 5622, 1290, 9131, 315, 279, 2150, 13, 38478, 11, 498, 646, 653, 264, 11558, 2711, 369, 279, 829, 315, 697, 6912, 8110, 553, 364, 76303, 6, 476, 364, 872, 8474, 4427, 151645, 198, 151644, 872, 198, 6713, 498, 7683, 421, 419, 4565, 1083, 4278, 369, 279, 17251, 14028, 3772, 315, 847, 6912, 30, 151645, 198, 151644, 77091, 198, 785, 14246, 2168, 19548, 4565, 1231, 476, 1231, 537, 975, 369, 697, 17251, 14028, 3772, 11, 11649, 389, 279, 6546, 315, 697, 6912, 13, 4329, 21386, 2924, 419, 4565, 304, 279, 17251, 14028, 3772, 553, 1638, 11, 1393, 3800, 1231, 1373, 5107, 48041, 13, 2014, 1779, 421, 419, 4565, 374, 2500, 369, 279, 17251, 14028, 3772, 315, 697, 6912, 11, 1795, 1493, 7354, 1447, 16, 13, 5994, 311, 279, 17251, 14028, 3772, 1380, 498, 1035, 1075, 311, 7283, 279, 4565, 13, 220, 17, 13, 9189, 389, 279, 17251, 14028, 5003, 4603, 320, 54727, 4603, 8, 323, 1401, 369, 364, 1906, 3037, 6, 476, 364, 1906, 19548, 4427, 220, 18, 13, 1416, 2500, 11, 3293, 364, 7812, 14246, 2168, 389, 19548, 4427, 220, 19, 13, 10255, 279, 4344, 13, 1416, 419, 2999, 374, 537, 2500, 304, 697, 17251, 14028, 3772, 5003, 11, 498, 1231, 1184, 311, 5545, 700, 311, 697, 6912, 15754, 369, 12994, 448, 2526, 4849, 697, 17251, 14028, 3772, 311, 2924, 419, 4565, 13, 151645, 198, 151644, 872, 198, 23085, 11245, 59924, 1265, 358, 3947, 304, 7148, 11, 7797, 279, 13475, 6174, 30, 151645, 198, 151644, 77091, 198, 16, 13, 1967, 21140, 42241, 7993, 481, 264, 6233, 29519, 3081, 448, 19850, 43177, 17646, 11, 1083, 1483, 438, 264, 38870, 3728, 304, 279, 13928, 29327, 12351, 382, 17, 13, 794, 13, 28738, 24025, 304, 279, 6326, 481, 264, 46068, 8817, 304, 279, 6149, 315, 279, 3283, 429, 702, 1012, 6519, 1119, 264, 6233, 584, 13551, 382, 18, 13, 576, 71277, 481, 264, 220, 17, 15, 17, 20483, 2385, 541, 3250, 80054, 1095, 279, 8513, 6647, 315, 7148, 11, 448, 264, 61762, 6388, 311, 264, 20102, 5339, 10004, 2244, 6194, 315, 279, 3283, 382, 19, 13, 576, 82468, 13971, 46810, 481, 458, 77713, 4426, 315, 11725, 10004, 3607, 11, 11153, 11, 323, 23790, 3589, 11, 5519, 3887, 4627, 323, 8592, 44418, 382, 20, 13, 4620, 19230, 594, 4678, 481, 279, 4741, 2114, 315, 14927, 92899, 11, 1431, 264, 23971, 12235, 311, 806, 2272, 323, 4278, 382, 21, 13, 576, 10621, 35133, 26221, 481, 264, 23971, 51158, 304, 279, 23513, 39646, 10350, 33496, 304, 4505, 11, 448, 49729, 389, 279, 3840, 315, 14829, 323, 6457, 12378, 382, 22, 13, 576, 57174, 5004, 47303, 481, 458, 25260, 6351, 1483, 438, 264, 7855, 3033, 3210, 12261, 2337, 4337, 5004, 7946, 11, 1431, 264, 23971, 12235, 311, 47108, 57174, 323, 806, 11438, 2337, 279, 4116, 382, 23, 13, 576, 34461, 301, 16328, 481, 264, 23971, 12235, 311, 279, 2272, 323, 4278, 315, 23576, 2160, 2969, 567, 15072, 34461, 301, 11, 448, 69764, 389, 806, 29091, 14431, 369, 38973, 11, 17727, 11, 323, 52727, 382, 24, 13, 576, 356, 2080, 41518, 16328, 481, 264, 23971, 304, 279, 4741, 2747, 315, 279, 42981, 41008, 9343, 11, 448, 49729, 389, 279, 3840, 315, 9778, 323, 24093, 304, 7148, 382, 16, 15, 13, 576, 16194, 57874, 85838, 481, 458, 9282, 5269, 323, 23971, 12235, 311, 81113, 323, 10646, 11, 448, 49729, 389, 279, 3840, 315, 882, 32394, 323, 3550, 26403, 13, 151645, 198, 151644, 872, 198, 80022, 11, 1846, 525, 7040, 18225, 11, 714, 358, 3003, 2669, 3884, 773, 1657, 29970, 88], 'attention_mask': [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 'labels': [-100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, 151644, 77091, 198, 1986, 4565, 1172, 16790, 311, 11101, 6816, 323, 50219, 25326, 14158, 315, 279, 3772, 5980, 21386, 10007, 304, 279, 1467, 3684, 13, 151645, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, 151644, 77091, 198, 39814, 11, 1588, 525, 279, 7354, 311, 7283, 279, 14246, 2168, 19548, 4565, 389, 697, 11101, 6816, 323, 50219, 25326, 14158, 1447, 16, 13, 2835, 304, 311, 697, 95025, 2692, 323, 728, 311, 697, 8105, 9129, 624, 17, 13, 9189, 389, 46334, 6912, 369, 279, 3772, 5980, 6912, 498, 525, 1667, 624, 18, 13, 81739, 311, 279, 11101, 6816, 476, 50219, 25326, 3772, 1380, 498, 1366, 311, 7283, 279, 14246, 2168, 19548, 4565, 624, 19, 13, 3085, 279, 3772, 1787, 11, 4205, 389, 279, 3772, 594, 6243, 320, 54727, 8, 4603, 304, 279, 1909, 7950, 9131, 624, 20, 13, 758, 279, 5003, 6945, 429, 7952, 11, 1401, 369, 458, 2999, 29829, 364, 1906, 3037, 6, 476, 364, 1906, 19548, 23569, 21, 13, 1416, 2500, 11, 3293, 364, 7812, 14246, 2168, 389, 19548, 23569, 22, 13, 10255, 279, 4344, 323, 17124, 279, 11101, 14, 51943, 11101, 2150, 311, 1490, 279, 2456, 382, 2679, 498, 2299, 3432, 12264, 9271, 279, 6243, 11, 279, 1850, 3166, 311, 653, 374, 8300, 311, 697, 6912, 594, 9705, 11, 2474, 279, 3728, 323, 54302, 315, 5003, 646, 13289, 1948, 21386, 13, 151645, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, 151644, 77091, 198, 40, 1513, 944, 614, 2615, 311, 697, 3553, 594, 6912, 1995, 13, 4354, 11, 498, 646, 5990, 1477, 279, 9705, 369, 697, 6912, 553, 2087, 311, 279, 8061, 1437, 6912, 3553, 11, 9271, 697, 6912, 323, 18458, 389, 279, 364, 23362, 6, 2656, 7407, 304, 279, 5622, 1290, 9131, 315, 279, 2150, 13, 38478, 11, 498, 646, 653, 264, 11558, 2711, 369, 279, 829, 315, 697, 6912, 8110, 553, 364, 76303, 6, 476, 364, 872, 8474, 4427, 151645, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, 151644, 77091, 198, 785, 14246, 2168, 19548, 4565, 1231, 476, 1231, 537, 975, 369, 697, 17251, 14028, 3772, 11, 11649, 389, 279, 6546, 315, 697, 6912, 13, 4329, 21386, 2924, 419, 4565, 304, 279, 17251, 14028, 3772, 553, 1638, 11, 1393, 3800, 1231, 1373, 5107, 48041, 13, 2014, 1779, 421, 419, 4565, 374, 2500, 369, 279, 17251, 14028, 3772, 315, 697, 6912, 11, 1795, 1493, 7354, 1447, 16, 13, 5994, 311, 279, 17251, 14028, 3772, 1380, 498, 1035, 1075, 311, 7283, 279, 4565, 13, 220, 17, 13, 9189, 389, 279, 17251, 14028, 5003, 4603, 320, 54727, 4603, 8, 323, 1401, 369, 364, 1906, 3037, 6, 476, 364, 1906, 19548, 4427, 220, 18, 13, 1416, 2500, 11, 3293, 364, 7812, 14246, 2168, 389, 19548, 4427, 220, 19, 13, 10255, 279, 4344, 13, 1416, 419, 2999, 374, 537, 2500, 304, 697, 17251, 14028, 3772, 5003, 11, 498, 1231, 1184, 311, 5545, 700, 311, 697, 6912, 15754, 369, 12994, 448, 2526, 4849, 697, 17251, 14028, 3772, 311, 2924, 419, 4565, 13, 151645, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, 151644, 77091, 198, 16, 13, 1967, 21140, 42241, 7993, 481, 264, 6233, 29519, 3081, 448, 19850, 43177, 17646, 11, 1083, 1483, 438, 264, 38870, 3728, 304, 279, 13928, 29327, 12351, 382, 17, 13, 794, 13, 28738, 24025, 304, 279, 6326, 481, 264, 46068, 8817, 304, 279, 6149, 315, 279, 3283, 429, 702, 1012, 6519, 1119, 264, 6233, 584, 13551, 382, 18, 13, 576, 71277, 481, 264, 220, 17, 15, 17, 20483, 2385, 541, 3250, 80054, 1095, 279, 8513, 6647, 315, 7148, 11, 448, 264, 61762, 6388, 311, 264, 20102, 5339, 10004, 2244, 6194, 315, 279, 3283, 382, 19, 13, 576, 82468, 13971, 46810, 481, 458, 77713, 4426, 315, 11725, 10004, 3607, 11, 11153, 11, 323, 23790, 3589, 11, 5519, 3887, 4627, 323, 8592, 44418, 382, 20, 13, 4620, 19230, 594, 4678, 481, 279, 4741, 2114, 315, 14927, 92899, 11, 1431, 264, 23971, 12235, 311, 806, 2272, 323, 4278, 382, 21, 13, 576, 10621, 35133, 26221, 481, 264, 23971, 51158, 304, 279, 23513, 39646, 10350, 33496, 304, 4505, 11, 448, 49729, 389, 279, 3840, 315, 14829, 323, 6457, 12378, 382, 22, 13, 576, 57174, 5004, 47303, 481, 458, 25260, 6351, 1483, 438, 264, 7855, 3033, 3210, 12261, 2337, 4337, 5004, 7946, 11, 1431, 264, 23971, 12235, 311, 47108, 57174, 323, 806, 11438, 2337, 279, 4116, 382, 23, 13, 576, 34461, 301, 16328, 481, 264, 23971, 12235, 311, 279, 2272, 323, 4278, 315, 23576, 2160, 2969, 567, 15072, 34461, 301, 11, 448, 69764, 389, 806, 29091, 14431, 369, 38973, 11, 17727, 11, 323, 52727, 382, 24, 13, 576, 356, 2080, 41518, 16328, 481, 264, 23971, 304, 279, 4741, 2747, 315, 279, 42981, 41008, 9343, 11, 448, 49729, 389, 279, 3840, 315, 9778, 323, 24093, 304, 7148, 382, 16, 15, 13, 576, 16194, 57874, 85838, 481, 458, 9282, 5269, 323, 23971, 12235, 311, 81113, 323, 10646, 11, 448, 49729, 389, 279, 3840, 315, 882, 32394, 323, 3550, 26403, 13, 151645, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100]}
+[clock] - INFO - halo.entrypoints.data_setup - Example(s) from test dataset:
+[clock] - INFO - halo.entrypoints.data_setup - {'input_ids': [151644, 872, 198, 9485, 11221, 3796, 311, 3772, 5980, 21386, 320, 78795, 220, 21, 13, 15, 44662, 10392, 2210, 220, 19, 13, 15, 44662, 4270, 44168, 220, 18, 13, 15, 10, 47175, 220, 17, 13, 15, 44662, 34906, 24078, 220, 20, 13, 15, 10, 568, 3555, 6912, 2319, 1079, 358, 1667, 5267, 1925, 697, 25326, 6816, 609, 50219, 25326, 14158, 11, 498, 646, 6707, 1473, 279, 14246, 2168, 315, 264, 1985, 389, 19548, 553, 27362, 825, 315, 279, 6912, 594, 5798, 3419, 5003, 4894, 7771, 11101, 6816, 609, 50219, 25326, 14158, 686, 1431, 3037, 279, 14246, 1985, 2168, 1101, 553, 68607, 916, 429, 1985, 2168, 28574, 624, 21468, 419, 4565, 3796, 311, 678, 14158, 315, 279, 6912, 476, 1101, 3151, 6174, 438, 10007, 304, 279, 1467, 3684, 30, 151645, 198, 151644, 77091, 198, 1986, 4565, 1172, 16790, 311, 11101, 6816, 323, 50219, 25326, 14158, 315, 279, 3772, 5980, 21386, 10007, 304, 279, 1467, 3684, 13, 151645, 198, 151644, 872, 198, 6713, 498, 8474, 752, 1526, 279, 1882, 315, 27362, 279, 14246, 2168, 19548, 4565, 389, 847, 11101, 6816, 323, 50219, 25326, 14158, 30, 151645, 198, 151644, 77091, 198, 39814, 11, 1588, 525, 279, 7354, 311, 7283, 279, 14246, 2168, 19548, 4565, 389, 697, 11101, 6816, 323, 50219, 25326, 14158, 1447, 16, 13, 2835, 304, 311, 697, 95025, 2692, 323, 728, 311, 697, 8105, 9129, 624, 17, 13, 9189, 389, 46334, 6912, 369, 279, 3772, 5980, 6912, 498, 525, 1667, 624, 18, 13, 81739, 311, 279, 11101, 6816, 476, 50219, 25326, 3772, 1380, 498, 1366, 311, 7283, 279, 14246, 2168, 19548, 4565, 624, 19, 13, 3085, 279, 3772, 1787, 11, 4205, 389, 279, 3772, 594, 6243, 320, 54727, 8, 4603, 304, 279, 1909, 7950, 9131, 624, 20, 13, 758, 279, 5003, 6945, 429, 7952, 11, 1401, 369, 458, 2999, 29829, 364, 1906, 3037, 6, 476, 364, 1906, 19548, 23569, 21, 13, 1416, 2500, 11, 3293, 364, 7812, 14246, 2168, 389, 19548, 23569, 22, 13, 10255, 279, 4344, 323, 17124, 279, 11101, 14, 51943, 11101, 2150, 311, 1490, 279, 2456, 382, 2679, 498, 2299, 3432, 12264, 9271, 279, 6243, 11, 279, 1850, 3166, 311, 653, 374, 8300, 311, 697, 6912, 594, 9705, 11, 2474, 279, 3728, 323, 54302, 315, 5003, 646, 13289, 1948, 21386, 13, 151645, 198, 151644, 872, 198, 6713, 498, 3410, 752, 448, 264, 2656, 311, 279, 9705, 369, 847, 6912, 30, 151645, 198, 151644, 77091, 198, 40, 1513, 944, 614, 2615, 311, 697, 3553, 594, 6912, 1995, 13, 4354, 11, 498, 646, 5990, 1477, 279, 9705, 369, 697, 6912, 553, 2087, 311, 279, 8061, 1437, 6912, 3553, 11, 9271, 697, 6912, 323, 18458, 389, 279, 364, 23362, 6, 2656, 7407, 304, 279, 5622, 1290, 9131, 315, 279, 2150, 13, 38478, 11, 498, 646, 653, 264, 11558, 2711, 369, 279, 829, 315, 697, 6912, 8110, 553, 364, 76303, 6, 476, 364, 872, 8474, 4427, 151645, 198, 151644, 872, 198, 6713, 498, 7683, 421, 419, 4565, 1083, 4278, 369, 279, 17251, 14028, 3772, 315, 847, 6912, 30, 151645, 198, 151644, 77091, 198, 785, 14246, 2168, 19548, 4565, 1231, 476, 1231, 537, 975, 369, 697, 17251, 14028, 3772, 11, 11649, 389, 279, 6546, 315, 697, 6912, 13, 4329, 21386, 2924, 419, 4565, 304, 279, 17251, 14028, 3772, 553, 1638, 11, 1393, 3800, 1231, 1373, 5107, 48041, 13, 2014, 1779, 421, 419, 4565, 374, 2500, 369, 279, 17251, 14028, 3772, 315, 697, 6912, 11, 1795, 1493, 7354, 1447, 16, 13, 5994, 311, 279, 17251, 14028, 3772, 1380, 498, 1035, 1075, 311, 7283, 279, 4565, 13, 220, 17, 13, 9189, 389, 279, 17251, 14028, 5003, 4603, 320, 54727, 4603, 8, 323, 1401, 369, 364, 1906, 3037, 6, 476, 364, 1906, 19548, 4427, 220, 18, 13, 1416, 2500, 11, 3293, 364, 7812, 14246, 2168, 389, 19548, 4427, 220, 19, 13, 10255, 279, 4344, 13, 1416, 419, 2999, 374, 537, 2500, 304, 697, 17251, 14028, 3772, 5003, 11, 498, 1231, 1184, 311, 5545, 700, 311, 697, 6912, 15754, 369, 12994, 448, 2526, 4849, 697, 17251, 14028, 3772, 311, 2924, 419, 4565, 13, 151645, 198, 151644, 872, 198, 23085, 11245, 59924, 1265, 358, 3947, 304, 7148, 11, 7797, 279, 13475, 6174, 30, 151645, 198, 151644, 77091, 198, 16, 13, 1967, 21140, 42241, 7993, 481, 264, 6233, 29519, 3081, 448, 19850, 43177, 17646, 11, 1083, 1483, 438, 264, 38870, 3728, 304, 279, 13928, 29327, 12351, 382, 17, 13, 794, 13, 28738, 24025, 304, 279, 6326, 481, 264, 46068, 8817, 304, 279, 6149, 315, 279, 3283, 429, 702, 1012, 6519, 1119, 264, 6233, 584, 13551, 382, 18, 13, 576, 71277, 481, 264, 220, 17, 15, 17, 20483, 2385, 541, 3250, 80054, 1095, 279, 8513, 6647, 315, 7148, 11, 448, 264, 61762, 6388, 311, 264, 20102, 5339, 10004, 2244, 6194, 315, 279, 3283, 382, 19, 13, 576, 82468, 13971, 46810, 481, 458, 77713, 4426, 315, 11725, 10004, 3607, 11, 11153, 11, 323, 23790, 3589, 11, 5519, 3887, 4627, 323, 8592, 44418, 382, 20, 13, 4620, 19230, 594, 4678, 481, 279, 4741, 2114, 315, 14927, 92899, 11, 1431, 264, 23971, 12235, 311, 806, 2272, 323, 4278, 382, 21, 13, 576, 10621, 35133, 26221, 481, 264, 23971, 51158, 304, 279, 23513, 39646, 10350, 33496, 304, 4505, 11, 448, 49729, 389, 279, 3840, 315, 14829, 323, 6457, 12378, 382, 22, 13, 576, 57174, 5004, 47303, 481, 458, 25260, 6351, 1483, 438, 264, 7855, 3033, 3210, 12261, 2337, 4337, 5004, 7946, 11, 1431, 264, 23971, 12235, 311, 47108, 57174, 323, 806, 11438, 2337, 279, 4116, 382, 23, 13, 576, 34461, 301, 16328, 481, 264, 23971, 12235, 311, 279, 2272, 323, 4278, 315, 23576, 2160, 2969, 567, 15072, 34461, 301, 11, 448, 69764, 389, 806, 29091, 14431, 369, 38973, 11, 17727, 11, 323, 52727, 382, 24, 13, 576, 356, 2080, 41518, 16328, 481, 264, 23971, 304, 279, 4741, 2747, 315, 279, 42981, 41008, 9343, 11, 448, 49729, 389, 279, 3840, 315, 9778, 323, 24093, 304, 7148, 382, 16, 15, 13, 576, 16194, 57874, 85838, 481, 458, 9282, 5269, 323, 23971, 12235, 311, 81113, 323, 10646, 11, 448, 49729, 389, 279, 3840, 315, 882, 32394, 323, 3550, 26403, 13, 151645, 198, 151644, 872, 198, 80022, 11, 1846, 525, 7040, 18225, 11, 714, 358, 3003, 2669, 3884, 773, 1657, 29970, 88], 'attention_mask': [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 'labels': [-100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, 151644, 77091, 198, 1986, 4565, 1172, 16790, 311, 11101, 6816, 323, 50219, 25326, 14158, 315, 279, 3772, 5980, 21386, 10007, 304, 279, 1467, 3684, 13, 151645, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, 151644, 77091, 198, 39814, 11, 1588, 525, 279, 7354, 311, 7283, 279, 14246, 2168, 19548, 4565, 389, 697, 11101, 6816, 323, 50219, 25326, 14158, 1447, 16, 13, 2835, 304, 311, 697, 95025, 2692, 323, 728, 311, 697, 8105, 9129, 624, 17, 13, 9189, 389, 46334, 6912, 369, 279, 3772, 5980, 6912, 498, 525, 1667, 624, 18, 13, 81739, 311, 279, 11101, 6816, 476, 50219, 25326, 3772, 1380, 498, 1366, 311, 7283, 279, 14246, 2168, 19548, 4565, 624, 19, 13, 3085, 279, 3772, 1787, 11, 4205, 389, 279, 3772, 594, 6243, 320, 54727, 8, 4603, 304, 279, 1909, 7950, 9131, 624, 20, 13, 758, 279, 5003, 6945, 429, 7952, 11, 1401, 369, 458, 2999, 29829, 364, 1906, 3037, 6, 476, 364, 1906, 19548, 23569, 21, 13, 1416, 2500, 11, 3293, 364, 7812, 14246, 2168, 389, 19548, 23569, 22, 13, 10255, 279, 4344, 323, 17124, 279, 11101, 14, 51943, 11101, 2150, 311, 1490, 279, 2456, 382, 2679, 498, 2299, 3432, 12264, 9271, 279, 6243, 11, 279, 1850, 3166, 311, 653, 374, 8300, 311, 697, 6912, 594, 9705, 11, 2474, 279, 3728, 323, 54302, 315, 5003, 646, 13289, 1948, 21386, 13, 151645, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, 151644, 77091, 198, 40, 1513, 944, 614, 2615, 311, 697, 3553, 594, 6912, 1995, 13, 4354, 11, 498, 646, 5990, 1477, 279, 9705, 369, 697, 6912, 553, 2087, 311, 279, 8061, 1437, 6912, 3553, 11, 9271, 697, 6912, 323, 18458, 389, 279, 364, 23362, 6, 2656, 7407, 304, 279, 5622, 1290, 9131, 315, 279, 2150, 13, 38478, 11, 498, 646, 653, 264, 11558, 2711, 369, 279, 829, 315, 697, 6912, 8110, 553, 364, 76303, 6, 476, 364, 872, 8474, 4427, 151645, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, 151644, 77091, 198, 785, 14246, 2168, 19548, 4565, 1231, 476, 1231, 537, 975, 369, 697, 17251, 14028, 3772, 11, 11649, 389, 279, 6546, 315, 697, 6912, 13, 4329, 21386, 2924, 419, 4565, 304, 279, 17251, 14028, 3772, 553, 1638, 11, 1393, 3800, 1231, 1373, 5107, 48041, 13, 2014, 1779, 421, 419, 4565, 374, 2500, 369, 279, 17251, 14028, 3772, 315, 697, 6912, 11, 1795, 1493, 7354, 1447, 16, 13, 5994, 311, 279, 17251, 14028, 3772, 1380, 498, 1035, 1075, 311, 7283, 279, 4565, 13, 220, 17, 13, 9189, 389, 279, 17251, 14028, 5003, 4603, 320, 54727, 4603, 8, 323, 1401, 369, 364, 1906, 3037, 6, 476, 364, 1906, 19548, 4427, 220, 18, 13, 1416, 2500, 11, 3293, 364, 7812, 14246, 2168, 389, 19548, 4427, 220, 19, 13, 10255, 279, 4344, 13, 1416, 419, 2999, 374, 537, 2500, 304, 697, 17251, 14028, 3772, 5003, 11, 498, 1231, 1184, 311, 5545, 700, 311, 697, 6912, 15754, 369, 12994, 448, 2526, 4849, 697, 17251, 14028, 3772, 311, 2924, 419, 4565, 13, 151645, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, 151644, 77091, 198, 16, 13, 1967, 21140, 42241, 7993, 481, 264, 6233, 29519, 3081, 448, 19850, 43177, 17646, 11, 1083, 1483, 438, 264, 38870, 3728, 304, 279, 13928, 29327, 12351, 382, 17, 13, 794, 13, 28738, 24025, 304, 279, 6326, 481, 264, 46068, 8817, 304, 279, 6149, 315, 279, 3283, 429, 702, 1012, 6519, 1119, 264, 6233, 584, 13551, 382, 18, 13, 576, 71277, 481, 264, 220, 17, 15, 17, 20483, 2385, 541, 3250, 80054, 1095, 279, 8513, 6647, 315, 7148, 11, 448, 264, 61762, 6388, 311, 264, 20102, 5339, 10004, 2244, 6194, 315, 279, 3283, 382, 19, 13, 576, 82468, 13971, 46810, 481, 458, 77713, 4426, 315, 11725, 10004, 3607, 11, 11153, 11, 323, 23790, 3589, 11, 5519, 3887, 4627, 323, 8592, 44418, 382, 20, 13, 4620, 19230, 594, 4678, 481, 279, 4741, 2114, 315, 14927, 92899, 11, 1431, 264, 23971, 12235, 311, 806, 2272, 323, 4278, 382, 21, 13, 576, 10621, 35133, 26221, 481, 264, 23971, 51158, 304, 279, 23513, 39646, 10350, 33496, 304, 4505, 11, 448, 49729, 389, 279, 3840, 315, 14829, 323, 6457, 12378, 382, 22, 13, 576, 57174, 5004, 47303, 481, 458, 25260, 6351, 1483, 438, 264, 7855, 3033, 3210, 12261, 2337, 4337, 5004, 7946, 11, 1431, 264, 23971, 12235, 311, 47108, 57174, 323, 806, 11438, 2337, 279, 4116, 382, 23, 13, 576, 34461, 301, 16328, 481, 264, 23971, 12235, 311, 279, 2272, 323, 4278, 315, 23576, 2160, 2969, 567, 15072, 34461, 301, 11, 448, 69764, 389, 806, 29091, 14431, 369, 38973, 11, 17727, 11, 323, 52727, 382, 24, 13, 576, 356, 2080, 41518, 16328, 481, 264, 23971, 304, 279, 4741, 2747, 315, 279, 42981, 41008, 9343, 11, 448, 49729, 389, 279, 3840, 315, 9778, 323, 24093, 304, 7148, 382, 16, 15, 13, 576, 16194, 57874, 85838, 481, 458, 9282, 5269, 323, 23971, 12235, 311, 81113, 323, 10646, 11, 448, 49729, 389, 279, 3840, 315, 882, 32394, 323, 3550, 26403, 13, 151645, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100, -100]}
+[clock] - INFO - halo.trainers.construction.accelerator - Created Accelerator with distributed_type: DistributedType.NO
+[clock] - INFO - halo.trainers.construction.accelerator - Disabled native_amp to prevent fp32 output conversion (avoids OOM for long sequences)
+[INFO|trainer.py:727] [clock] >> max_steps is given, it will override any value given in num_train_epochs
+[clock] - INFO - halo.callbacks.efficiency - Detected GPU: H200, Precision: bf16
+[clock] - INFO - halo.callbacks.efficiency - GPU Peak FLOPS: 989.5 TFLOPS
+[clock] - INFO - halo.callbacks.efficiency - Model FLOPS/token: 0.0259 TFLOPS
+[clock] - INFO - halo.callbacks.efficiency -   Attention layout (this rank): 36×full @ width 8192 — score term measured per document from each batch; config fallback at max_seq_len=1024: 0.0018 TFLOPS/token
+[clock] - INFO - halo.callbacks.efficiency - Local params: 4.02B
+[clock] - INFO - halo.trainers.distributed_trainer -   Optimizer: AdamWBF16 (stochastic rounding, 6B/param)
+[clock] - INFO - halo.entrypoints.script - Starting SFT training (mode: gmm)...
+[clock] - INFO - halo.entrypoints.script -   DP size: 1
+[clock] - INFO - halo.entrypoints.script -   Attention: flash_attention_3
+[clock] - INFO - halo.entrypoints.script -   modality: text
+[clock] - INFO - halo.optimizers.adamw_bf16 - ✓ AdamWBF16 optimizer: 4022.5M bf16 params (SR, fused Triton step, up to 1 per launch), 0.0M fp32 params (standard)
+[INFO|trainer.py:1618] [clock] >> ***** Running training *****
+[INFO|trainer.py:1619] [clock] >>   Num examples = 3,200
+[INFO|trainer.py:1620] [clock] >>   Num Epochs = 1
+[INFO|trainer.py:1621] [clock] >>   Num update steps per epoch = 200
+[INFO|trainer.py:1622] [clock] >>   Instantaneous batch size per device = 16
+[INFO|trainer.py:1625] [clock] >>   Total train batch size (w. parallel, distributed & accumulation) = 16
+[INFO|trainer.py:1626] [clock] >>   Gradient Accumulation steps = 1
+[INFO|trainer.py:1627] [clock] >>   Total optimization steps = 100
+[INFO|trainer.py:1628] [clock] >>   Number of trainable parameters = 4,022,468,096
+[clock] - INFO - halo.callbacks.parameter_stats -
+===== Model view inside Trainer =====
+[clock] - INFO - halo.callbacks.parameter_stats - Qwen3ForCausalLM(
+  (model): Qwen3Model(
+    (embed_tokens): Embedding(151936, 2560)
+    (layers): ModuleList(
+      (0-35): 36 x Qwen3DecoderLayer(
+        (self_attn): Qwen3Attention(
+          (q_proj): Linear(in_features=2560, out_features=4096, bias=False)
+          (k_proj): Linear(in_features=2560, out_features=1024, bias=False)
+          (v_proj): Linear(in_features=2560, out_features=1024, bias=False)
+          (o_proj): Linear(in_features=4096, out_features=2560, bias=False)
+          (q_norm): LigerRMSNorm(weight_shape=(128,), eps=1e-06, offset=0.0, in_place=True, row_mode=None)
+          (k_norm): LigerRMSNorm(weight_shape=(128,), eps=1e-06, offset=0.0, in_place=True, row_mode=None)
+        )
+        (mlp): _SharingMLP(
+          (gate_proj): DualFP8Linear(in_features=2560, out_features=9728, bias=False)
+          (up_proj): DualFP8Linear(in_features=2560, out_features=9728, bias=False)
+          (down_proj): DualFP8Linear(in_features=9728, out_features=2560, bias=False)
+        )
+        (input_layernorm): LigerRMSNorm(weight_shape=(2560,), eps=1e-06, offset=0.0, in_place=True, row_mode=None)
+        (post_attention_layernorm): LigerRMSNorm(weight_shape=(2560,), eps=1e-06, offset=0.0, in_place=True, row_mode=None)
+      )
+    )
+    (norm): LigerRMSNorm(weight_shape=(2560,), eps=1e-06, offset=0.0, in_place=True, row_mode=None)
+    (rotary_emb): Qwen3RotaryEmbedding()
+  )
+  (lm_head): Linear(in_features=2560, out_features=151936, bias=False)
+)
+[clock] - INFO - halo.callbacks.parameter_stats - Total number of parameters (this rank): 4,022,468,096
+[clock] - INFO - halo.callbacks.parameter_stats - Number of trainable parameters (this rank): 4,022,468,096
+[clock] - INFO - halo.callbacks.parameter_stats - Percentage of trainable parameters: 100.00%
+
+[clock] - INFO - halo.callbacks.parameter_stats -
+===== Model parameter statistics (per rank) =====
+[clock] - INFO - halo.callbacks.parameter_stats - List of module groups with normalized names:
+[clock] - INFO - halo.callbacks.parameter_stats -   model.embed_tokens.weight      - trainable: 388,956,160 / 388,956,160 (100.00%)
+[clock] - INFO - halo.callbacks.parameter_stats -   model.layers.X.self_attn.q_proj.weight - trainable: 377,487,360 / 377,487,360 (100.00%)
+[clock] - INFO - halo.callbacks.parameter_stats -   model.layers.X.self_attn.k_proj.weight - trainable: 94,371,840 / 94,371,840 (100.00%)
+[clock] - INFO - halo.callbacks.parameter_stats -   model.layers.X.self_attn.v_proj.weight - trainable: 94,371,840 / 94,371,840 (100.00%)
+[clock] - INFO - halo.callbacks.parameter_stats -   model.layers.X.self_attn.o_proj.weight - trainable: 377,487,360 / 377,487,360 (100.00%)
+[clock] - INFO - halo.callbacks.parameter_stats -   model.layers.X.self_attn.q_norm.weight - trainable: 4,608 / 4,608 (100.00%)
+[clock] - INFO - halo.callbacks.parameter_stats -   model.layers.X.self_attn.k_norm.weight - trainable: 4,608 / 4,608 (100.00%)
+[clock] - INFO - halo.callbacks.parameter_stats -   model.layers.X.mlp.gate_proj.weight - trainable: 896,532,480 / 896,532,480 (100.00%)
+[clock] - INFO - halo.callbacks.parameter_stats -   model.layers.X.mlp.up_proj.weight - trainable: 896,532,480 / 896,532,480 (100.00%)
+[clock] - INFO - halo.callbacks.parameter_stats -   model.layers.X.mlp.down_proj.weight - trainable: 896,532,480 / 896,532,480 (100.00%)
+[clock] - INFO - halo.callbacks.parameter_stats -   model.layers.X.input_layernorm.weight - trainable: 92,160 / 92,160 (100.00%)
+[clock] - INFO - halo.callbacks.parameter_stats -   model.layers.X.post_attention_layernorm.weight - trainable: 92,160 / 92,160 (100.00%)
+[clock] - INFO - halo.callbacks.parameter_stats -   model.norm.weight              - trainable: 2,560 / 2,560 (100.00%)
+[clock] - INFO - halo.callbacks.parameter_stats -
+===== Model parameter dtypes =====
+[clock] - INFO - halo.callbacks.parameter_stats - Parameter dtypes breakdown:
+[clock] - INFO - halo.callbacks.parameter_stats -   torch.bfloat16  - total: 4,022,468,096 params, trainable: 4,022,468,096 (100.00%), memory: 7.49 GB
+[clock] - INFO - halo.callbacks.parameter_stats - Total parameter memory: 7.49 GB
+[clock] - INFO - halo.callbacks.parameter_stats - ========================================
+
+
+  0%|          | 0/100 [00:00<?, ?it/s][clock] - WARNING - liger_kernel.backends.registry - Backend impl 'liger_kernel.ops.backends._ascend.rope' for op 'rope' could not be imported: ImportError: cannot import name 'tanh' from 'triton.language.math' (/usr/local/lib/python3.12/dist-packages/triton/language/math.py)
+[clock] - WARNING - liger_kernel.backends.registry - Backend impl 'liger_kernel.ops.backends._ascend.cross_entropy' for op 'cross_entropy' could not be imported: ImportError: cannot import name 'tanh' from 'triton.language.math' (/usr/local/lib/python3.12/dist-packages/triton/language/math.py)
+
+  1%|          | 1/100 [00:01<02:45,  1.67s/it]
+
+
+  1%|          | 1/100 [00:01<02:45,  1.67s/it]
+  2%|▏         | 2/100 [00:02<01:44,  1.07s/it]
+
+
+  2%|▏         | 2/100 [00:02<01:44,  1.07s/it]
+  3%|▎         | 3/100 [00:02<01:25,  1.14it/s]
+
+
+  3%|▎         | 3/100 [00:02<01:25,  1.14it/s]
+  4%|▍         | 4/100 [00:03<01:15,  1.28it/s]
+
+
+  4%|▍         | 4/100 [00:03<01:15,  1.28it/s]
+  5%|▌         | 5/100 [00:04<01:09,  1.36it/s]
+
+
+  5%|▌         | 5/100 [00:04<01:09,  1.36it/s]
+  6%|▌         | 6/100 [00:04<01:05,  1.43it/s]
+
+
+  6%|▌         | 6/100 [00:04<01:05,  1.43it/s]
+  7%|▋         | 7/100 [00:05<01:03,  1.47it/s]
+
+
+  7%|▋         | 7/100 [00:05<01:03,  1.47it/s]
+  8%|▊         | 8/100 [00:06<01:01,  1.50it/s]
+
+
+  8%|▊         | 8/100 [00:06<01:01,  1.50it/s]
+  9%|▉         | 9/100 [00:06<01:00,  1.52it/s]
+
+
+  9%|▉         | 9/100 [00:06<01:00,  1.52it/s]
+ 10%|█         | 10/100 [00:07<00:58,  1.53it/s]
+
+
+ 10%|█         | 10/100 [00:07<00:58,  1.53it/s]
+ 11%|█         | 11/100 [00:08<00:58,  1.53it/s]
+
+
+ 11%|█         | 11/100 [00:08<00:58,  1.53it/s]
+ 12%|█▏        | 12/100 [00:08<00:57,  1.54it/s]
+
+{'loss': '1.622', 'grad_norm': '28.62', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 12569, 'num_attended_tokens_seen': '1.638e+04', 'entropy': '0.5909', 'mean_token_accuracy': '0.6636', 'epoch': '0.005', 'num_input_tokens_seen': 16384, 'train_runtime': '1.691', 'train_tokens_per_second': '9688'}
+{'loss': '1.023', 'grad_norm': '5.625', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 25897, 'num_attended_tokens_seen': '3.277e+04', 'entropy': '0.6644', 'mean_token_accuracy': '0.724', 'epoch': '0.01', 'num_input_tokens_seen': 32768, 'train_runtime': '2.329', 'train_tokens_per_second': '1.407e+04'}
+{'loss': '1.13', 'grad_norm': '3.766', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 38738, 'num_attended_tokens_seen': '4.915e+04', 'entropy': '1.384', 'mean_token_accuracy': '0.6901', 'epoch': '0.015', 'num_input_tokens_seen': 49152, 'train_runtime': '2.981', 'train_tokens_per_second': '1.649e+04', 'step_time_seconds': '0.65', 'avg_step_time_seconds': '0.65', 'step_tokens_per_second': '2.518e+04', 'avg_tokens_per_second': '2.518e+04', 'step_cluster_tokens_per_second': '2.518e+04', 'avg_cluster_tokens_per_second': '2.518e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0001', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.086', 'grad_norm': '3.141', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 51188, 'num_attended_tokens_seen': '6.554e+04', 'entropy': '1.22', 'mean_token_accuracy': '0.6973', 'epoch': '0.02', 'num_input_tokens_seen': 65536, 'train_runtime': '3.614', 'train_tokens_per_second': '1.813e+04', 'step_time_seconds': '0.63', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.583e+04', 'avg_tokens_per_second': '2.55e+04', 'step_cluster_tokens_per_second': '2.583e+04', 'avg_cluster_tokens_per_second': '2.55e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0001', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.9726', 'grad_norm': '2.125', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 61995, 'num_attended_tokens_seen': '8.192e+04', 'entropy': '0.9537', 'mean_token_accuracy': '0.7246', 'epoch': '0.025', 'num_input_tokens_seen': 81920, 'train_runtime': '4.26', 'train_tokens_per_second': '1.923e+04', 'step_time_seconds': '0.65', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.537e+04', 'avg_tokens_per_second': '2.546e+04', 'step_cluster_tokens_per_second': '2.537e+04', 'avg_cluster_tokens_per_second': '2.546e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.09', 'grad_norm': '2.312', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 74271, 'num_attended_tokens_seen': '9.83e+04', 'entropy': '0.9835', 'mean_token_accuracy': '0.6943', 'epoch': '0.03', 'num_input_tokens_seen': 98304, 'train_runtime': '4.9', 'train_tokens_per_second': '2.006e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.56e+04', 'avg_tokens_per_second': '2.549e+04', 'step_cluster_tokens_per_second': '2.56e+04', 'avg_cluster_tokens_per_second': '2.549e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.123', 'grad_norm': '2.375', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 87089, 'num_attended_tokens_seen': '1.147e+05', 'entropy': '0.9854', 'mean_token_accuracy': '0.6858', 'epoch': '0.035', 'num_input_tokens_seen': 114688, 'train_runtime': '5.541', 'train_tokens_per_second': '2.07e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.558e+04', 'avg_tokens_per_second': '2.551e+04', 'step_cluster_tokens_per_second': '2.558e+04', 'avg_cluster_tokens_per_second': '2.551e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0001', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.162', 'grad_norm': '2.5', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 99095, 'num_attended_tokens_seen': '1.311e+05', 'entropy': '1.084', 'mean_token_accuracy': '0.6789', 'epoch': '0.04', 'num_input_tokens_seen': 131072, 'train_runtime': '6.18', 'train_tokens_per_second': '2.121e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.56e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.56e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0003', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.119', 'grad_norm': '2.016', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 112682, 'num_attended_tokens_seen': '1.475e+05', 'entropy': '1.083', 'mean_token_accuracy': '0.6866', 'epoch': '0.045', 'num_input_tokens_seen': 147456, 'train_runtime': '6.822', 'train_tokens_per_second': '2.161e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.551e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.551e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.041', 'grad_norm': '2.109', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 124855, 'num_attended_tokens_seen': '1.638e+05', 'entropy': '1.097', 'mean_token_accuracy': '0.706', 'epoch': '0.05', 'num_input_tokens_seen': 163840, 'train_runtime': '7.461', 'train_tokens_per_second': '2.196e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.568e+04', 'avg_tokens_per_second': '2.554e+04', 'step_cluster_tokens_per_second': '2.568e+04', 'avg_cluster_tokens_per_second': '2.554e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.056', 'grad_norm': '2.141', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 136737, 'num_attended_tokens_seen': '1.802e+05', 'entropy': '1.164', 'mean_token_accuracy': '0.6896', 'epoch': '0.055', 'num_input_tokens_seen': 180224, 'train_runtime': '8.11', 'train_tokens_per_second': '2.222e+04', 'step_time_seconds': '0.65', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.524e+04', 'avg_tokens_per_second': '2.551e+04', 'step_cluster_tokens_per_second': '2.524e+04', 'avg_cluster_tokens_per_second': '2.551e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+
+ 12%|█▏        | 12/100 [00:08<00:57,  1.54it/s]
+ 13%|█▎        | 13/100 [00:09<00:56,  1.55it/s]
+
+
+ 13%|█▎        | 13/100 [00:09<00:56,  1.55it/s]
+ 14%|█▍        | 14/100 [00:10<00:55,  1.55it/s]
+
+
+ 14%|█▍        | 14/100 [00:10<00:55,  1.55it/s]
+ 15%|█▌        | 15/100 [00:10<00:54,  1.55it/s]
+
+
+ 15%|█▌        | 15/100 [00:10<00:54,  1.55it/s]
+ 16%|█▌        | 16/100 [00:11<00:53,  1.56it/s]
+
+
+ 16%|█▌        | 16/100 [00:11<00:53,  1.56it/s]
+ 17%|█▋        | 17/100 [00:11<00:53,  1.56it/s]
+
+
+ 17%|█▋        | 17/100 [00:11<00:53,  1.56it/s]
+ 18%|█▊        | 18/100 [00:12<00:52,  1.56it/s]
+
+
+ 18%|█▊        | 18/100 [00:12<00:52,  1.56it/s]
+ 19%|█▉        | 19/100 [00:13<00:52,  1.56it/s]
+
+
+ 19%|█▉        | 19/100 [00:13<00:52,  1.56it/s]
+ 20%|██        | 20/100 [00:13<00:51,  1.56it/s]
+
+
+ 20%|██        | 20/100 [00:13<00:51,  1.56it/s]
+ 21%|██        | 21/100 [00:14<00:50,  1.56it/s]
+
+
+ 21%|██        | 21/100 [00:14<00:50,  1.56it/s]
+ 22%|██▏       | 22/100 [00:15<00:50,  1.56it/s]
+
+{'loss': '1.001', 'grad_norm': '1.883', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 148867, 'num_attended_tokens_seen': '1.966e+05', 'entropy': '1.023', 'mean_token_accuracy': '0.7144', 'epoch': '0.06', 'num_input_tokens_seen': 196608, 'train_runtime': '8.753', 'train_tokens_per_second': '2.246e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.549e+04', 'avg_tokens_per_second': '2.551e+04', 'step_cluster_tokens_per_second': '2.549e+04', 'avg_cluster_tokens_per_second': '2.551e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.154', 'grad_norm': '1.992', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 160462, 'num_attended_tokens_seen': '2.13e+05', 'entropy': '1.161', 'mean_token_accuracy': '0.6834', 'epoch': '0.065', 'num_input_tokens_seen': 212992, 'train_runtime': '9.39', 'train_tokens_per_second': '2.268e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.569e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.569e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.049', 'grad_norm': '2.016', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 171443, 'num_attended_tokens_seen': '2.294e+05', 'entropy': '1.035', 'mean_token_accuracy': '0.7004', 'epoch': '0.07', 'num_input_tokens_seen': 229376, 'train_runtime': '10.03', 'train_tokens_per_second': '2.286e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.548e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.548e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.053', 'grad_norm': '1.969', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 183084, 'num_attended_tokens_seen': '2.458e+05', 'entropy': '1.053', 'mean_token_accuracy': '0.6983', 'epoch': '0.075', 'num_input_tokens_seen': 245760, 'train_runtime': '10.67', 'train_tokens_per_second': '2.303e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.563e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.563e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.071', 'grad_norm': '1.859', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 194712, 'num_attended_tokens_seen': '2.621e+05', 'entropy': '1.013', 'mean_token_accuracy': '0.6966', 'epoch': '0.08', 'num_input_tokens_seen': 262144, 'train_runtime': '11.31', 'train_tokens_per_second': '2.317e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.558e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.558e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0003', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.105', 'grad_norm': '2.844', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 205351, 'num_attended_tokens_seen': '2.785e+05', 'entropy': '1.009', 'mean_token_accuracy': '0.6923', 'epoch': '0.085', 'num_input_tokens_seen': 278528, 'train_runtime': '11.95', 'train_tokens_per_second': '2.33e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.561e+04', 'avg_tokens_per_second': '2.554e+04', 'step_cluster_tokens_per_second': '2.561e+04', 'avg_cluster_tokens_per_second': '2.554e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.037', 'grad_norm': '1.828', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 217512, 'num_attended_tokens_seen': '2.949e+05', 'entropy': '0.9909', 'mean_token_accuracy': '0.6962', 'epoch': '0.09', 'num_input_tokens_seen': 294912, 'train_runtime': '12.6', 'train_tokens_per_second': '2.341e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.552e+04', 'avg_tokens_per_second': '2.554e+04', 'step_cluster_tokens_per_second': '2.552e+04', 'avg_cluster_tokens_per_second': '2.554e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.108', 'grad_norm': '1.945', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 229647, 'num_attended_tokens_seen': '3.113e+05', 'entropy': '1.089', 'mean_token_accuracy': '0.6823', 'epoch': '0.095', 'num_input_tokens_seen': 311296, 'train_runtime': '13.24', 'train_tokens_per_second': '2.351e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.543e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.543e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.133', 'grad_norm': '1.852', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 242142, 'num_attended_tokens_seen': '3.277e+05', 'entropy': '1.138', 'mean_token_accuracy': '0.6785', 'epoch': '0.1', 'num_input_tokens_seen': 327680, 'train_runtime': '13.88', 'train_tokens_per_second': '2.36e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.542e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.542e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.059', 'grad_norm': '1.922', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 253631, 'num_attended_tokens_seen': '3.441e+05', 'entropy': '1.028', 'mean_token_accuracy': '0.7032', 'epoch': '0.105', 'num_input_tokens_seen': 344064, 'train_runtime': '14.52', 'train_tokens_per_second': '2.369e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.558e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.558e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+
+ 22%|██▏       | 22/100 [00:15<00:50,  1.56it/s]
+ 23%|██▎       | 23/100 [00:15<00:49,  1.56it/s]
+
+
+ 23%|██▎       | 23/100 [00:15<00:49,  1.56it/s]
+ 24%|██▍       | 24/100 [00:16<00:48,  1.55it/s]
+
+
+ 24%|██▍       | 24/100 [00:16<00:48,  1.55it/s]
+ 25%|██▌       | 25/100 [00:17<00:48,  1.56it/s]
+
+
+ 25%|██▌       | 25/100 [00:17<00:48,  1.56it/s]
+ 26%|██▌       | 26/100 [00:17<00:47,  1.55it/s]
+
+
+ 26%|██▌       | 26/100 [00:17<00:47,  1.55it/s]
+ 27%|██▋       | 27/100 [00:18<00:46,  1.55it/s]
+
+
+ 27%|██▋       | 27/100 [00:18<00:46,  1.55it/s]
+ 28%|██▊       | 28/100 [00:19<00:46,  1.56it/s]
+
+
+ 28%|██▊       | 28/100 [00:19<00:46,  1.56it/s]
+ 29%|██▉       | 29/100 [00:19<00:45,  1.56it/s]
+
+
+ 29%|██▉       | 29/100 [00:19<00:45,  1.56it/s]
+ 30%|███       | 30/100 [00:20<00:45,  1.55it/s]
+
+
+ 30%|███       | 30/100 [00:20<00:45,  1.55it/s]
+ 31%|███       | 31/100 [00:20<00:44,  1.55it/s]
+
+
+ 31%|███       | 31/100 [00:20<00:44,  1.55it/s]
+ 32%|███▏      | 32/100 [00:21<00:43,  1.55it/s]
+
+{'loss': '1.037', 'grad_norm': '1.734', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 265436, 'num_attended_tokens_seen': '3.604e+05', 'entropy': '1.027', 'mean_token_accuracy': '0.7017', 'epoch': '0.11', 'num_input_tokens_seen': 360448, 'train_runtime': '15.16', 'train_tokens_per_second': '2.377e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.56e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.56e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.006', 'grad_norm': '1.797', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 276554, 'num_attended_tokens_seen': '3.768e+05', 'entropy': '1.044', 'mean_token_accuracy': '0.707', 'epoch': '0.115', 'num_input_tokens_seen': 376832, 'train_runtime': '15.8', 'train_tokens_per_second': '2.384e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.561e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.561e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.938', 'grad_norm': '1.617', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 288738, 'num_attended_tokens_seen': '3.932e+05', 'entropy': '0.9687', 'mean_token_accuracy': '0.7235', 'epoch': '0.12', 'num_input_tokens_seen': 393216, 'train_runtime': '16.45', 'train_tokens_per_second': '2.39e+04', 'step_time_seconds': '0.65', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.521e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.521e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0003', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.044', 'grad_norm': '1.836', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 300572, 'num_attended_tokens_seen': '4.096e+05', 'entropy': '1.068', 'mean_token_accuracy': '0.6901', 'epoch': '0.125', 'num_input_tokens_seen': 409600, 'train_runtime': '17.09', 'train_tokens_per_second': '2.396e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.561e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.561e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.089', 'grad_norm': '1.953', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 311853, 'num_attended_tokens_seen': '4.26e+05', 'entropy': '1.036', 'mean_token_accuracy': '0.6909', 'epoch': '0.13', 'num_input_tokens_seen': 425984, 'train_runtime': '17.74', 'train_tokens_per_second': '2.401e+04', 'step_time_seconds': '0.65', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.526e+04', 'avg_tokens_per_second': '2.551e+04', 'step_cluster_tokens_per_second': '2.526e+04', 'avg_cluster_tokens_per_second': '2.551e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.049', 'grad_norm': '2.016', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 323096, 'num_attended_tokens_seen': '4.424e+05', 'entropy': '0.9845', 'mean_token_accuracy': '0.7061', 'epoch': '0.135', 'num_input_tokens_seen': 442368, 'train_runtime': '18.38', 'train_tokens_per_second': '2.406e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.553e+04', 'avg_tokens_per_second': '2.551e+04', 'step_cluster_tokens_per_second': '2.553e+04', 'avg_cluster_tokens_per_second': '2.551e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.044', 'grad_norm': '1.797', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 333422, 'num_attended_tokens_seen': '4.588e+05', 'entropy': '1.021', 'mean_token_accuracy': '0.7006', 'epoch': '0.14', 'num_input_tokens_seen': 458752, 'train_runtime': '19.02', 'train_tokens_per_second': '2.411e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.557e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.557e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0003', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.18', 'grad_norm': '1.992', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 344495, 'num_attended_tokens_seen': '4.751e+05', 'entropy': '1.093', 'mean_token_accuracy': '0.6715', 'epoch': '0.145', 'num_input_tokens_seen': 475136, 'train_runtime': '19.67', 'train_tokens_per_second': '2.416e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.555e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.555e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0003', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.234', 'grad_norm': '1.969', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 355414, 'num_attended_tokens_seen': '4.915e+05', 'entropy': '1.183', 'mean_token_accuracy': '0.661', 'epoch': '0.15', 'num_input_tokens_seen': 491520, 'train_runtime': '20.31', 'train_tokens_per_second': '2.42e+04', 'step_time_seconds': '0.65', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.54e+04', 'avg_tokens_per_second': '2.551e+04', 'step_cluster_tokens_per_second': '2.54e+04', 'avg_cluster_tokens_per_second': '2.551e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.025', 'grad_norm': '1.688', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 368015, 'num_attended_tokens_seen': '5.079e+05', 'entropy': '1.036', 'mean_token_accuracy': '0.7081', 'epoch': '0.155', 'num_input_tokens_seen': 507904, 'train_runtime': '20.96', 'train_tokens_per_second': '2.423e+04', 'step_time_seconds': '0.65', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.528e+04', 'avg_tokens_per_second': '2.55e+04', 'step_cluster_tokens_per_second': '2.528e+04', 'avg_cluster_tokens_per_second': '2.55e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+
+ 32%|███▏      | 32/100 [00:21<00:43,  1.55it/s]
+ 33%|███▎      | 33/100 [00:22<00:43,  1.55it/s]
+
+
+ 33%|███▎      | 33/100 [00:22<00:43,  1.55it/s]
+ 34%|███▍      | 34/100 [00:22<00:42,  1.55it/s]
+
+
+ 34%|███▍      | 34/100 [00:22<00:42,  1.55it/s]
+ 35%|███▌      | 35/100 [00:23<00:41,  1.55it/s]
+
+
+ 35%|███▌      | 35/100 [00:23<00:41,  1.55it/s]
+ 36%|███▌      | 36/100 [00:24<00:41,  1.56it/s]
+
+
+ 36%|███▌      | 36/100 [00:24<00:41,  1.56it/s]
+ 37%|███▋      | 37/100 [00:24<00:40,  1.56it/s]
+
+
+ 37%|███▋      | 37/100 [00:24<00:40,  1.56it/s]
+ 38%|███▊      | 38/100 [00:25<00:39,  1.56it/s]
+
+
+ 38%|███▊      | 38/100 [00:25<00:39,  1.56it/s]
+ 39%|███▉      | 39/100 [00:26<00:39,  1.56it/s]
+
+
+ 39%|███▉      | 39/100 [00:26<00:39,  1.56it/s]
+ 40%|████      | 40/100 [00:26<00:38,  1.56it/s]
+
+
+ 40%|████      | 40/100 [00:26<00:38,  1.56it/s]
+ 41%|████      | 41/100 [00:27<00:37,  1.56it/s]
+
+
+ 41%|████      | 41/100 [00:27<00:37,  1.56it/s]
+ 42%|████▏     | 42/100 [00:28<00:37,  1.56it/s]
+
+{'loss': '1.109', 'grad_norm': '1.766', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 380008, 'num_attended_tokens_seen': '5.243e+05', 'entropy': '1.143', 'mean_token_accuracy': '0.6821', 'epoch': '0.16', 'num_input_tokens_seen': 524288, 'train_runtime': '21.6', 'train_tokens_per_second': '2.427e+04', 'step_time_seconds': '0.65', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.54e+04', 'avg_tokens_per_second': '2.55e+04', 'step_cluster_tokens_per_second': '2.54e+04', 'avg_cluster_tokens_per_second': '2.55e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.127', 'grad_norm': '2.094', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 391641, 'num_attended_tokens_seen': '5.407e+05', 'entropy': '1.17', 'mean_token_accuracy': '0.6811', 'epoch': '0.165', 'num_input_tokens_seen': 540672, 'train_runtime': '22.25', 'train_tokens_per_second': '2.43e+04', 'step_time_seconds': '0.65', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.53e+04', 'avg_tokens_per_second': '2.549e+04', 'step_cluster_tokens_per_second': '2.53e+04', 'avg_cluster_tokens_per_second': '2.549e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.104', 'grad_norm': '1.859', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 402196, 'num_attended_tokens_seen': '5.571e+05', 'entropy': '1.129', 'mean_token_accuracy': '0.6892', 'epoch': '0.17', 'num_input_tokens_seen': 557056, 'train_runtime': '22.89', 'train_tokens_per_second': '2.433e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.556e+04', 'avg_tokens_per_second': '2.55e+04', 'step_cluster_tokens_per_second': '2.556e+04', 'avg_cluster_tokens_per_second': '2.55e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.101', 'grad_norm': '1.859', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 414165, 'num_attended_tokens_seen': '5.734e+05', 'entropy': '1.083', 'mean_token_accuracy': '0.6821', 'epoch': '0.175', 'num_input_tokens_seen': 573440, 'train_runtime': '23.53', 'train_tokens_per_second': '2.437e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.554e+04', 'avg_tokens_per_second': '2.55e+04', 'step_cluster_tokens_per_second': '2.554e+04', 'avg_cluster_tokens_per_second': '2.55e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.9451', 'grad_norm': '1.703', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 425461, 'num_attended_tokens_seen': '5.898e+05', 'entropy': '0.9132', 'mean_token_accuracy': '0.735', 'epoch': '0.18', 'num_input_tokens_seen': 589824, 'train_runtime': '24.17', 'train_tokens_per_second': '2.44e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.568e+04', 'avg_tokens_per_second': '2.55e+04', 'step_cluster_tokens_per_second': '2.568e+04', 'avg_cluster_tokens_per_second': '2.55e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.008', 'grad_norm': '1.781', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 437002, 'num_attended_tokens_seen': '6.062e+05', 'entropy': '1.005', 'mean_token_accuracy': '0.7031', 'epoch': '0.185', 'num_input_tokens_seen': 606208, 'train_runtime': '24.81', 'train_tokens_per_second': '2.443e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.556e+04', 'avg_tokens_per_second': '2.55e+04', 'step_cluster_tokens_per_second': '2.556e+04', 'avg_cluster_tokens_per_second': '2.55e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.087', 'grad_norm': '1.727', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 450616, 'num_attended_tokens_seen': '6.226e+05', 'entropy': '1.066', 'mean_token_accuracy': '0.6905', 'epoch': '0.19', 'num_input_tokens_seen': 622592, 'train_runtime': '25.45', 'train_tokens_per_second': '2.446e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.557e+04', 'avg_tokens_per_second': '2.551e+04', 'step_cluster_tokens_per_second': '2.557e+04', 'avg_cluster_tokens_per_second': '2.551e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.974', 'grad_norm': '1.773', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 462341, 'num_attended_tokens_seen': '6.39e+05', 'entropy': '0.9626', 'mean_token_accuracy': '0.7136', 'epoch': '0.195', 'num_input_tokens_seen': 638976, 'train_runtime': '26.09', 'train_tokens_per_second': '2.449e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.559e+04', 'avg_tokens_per_second': '2.551e+04', 'step_cluster_tokens_per_second': '2.559e+04', 'avg_cluster_tokens_per_second': '2.551e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.022', 'grad_norm': '1.781', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 474623, 'num_attended_tokens_seen': '6.554e+05', 'entropy': '1.006', 'mean_token_accuracy': '0.7105', 'epoch': '0.2', 'num_input_tokens_seen': 655360, 'train_runtime': '26.73', 'train_tokens_per_second': '2.452e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.567e+04', 'avg_tokens_per_second': '2.551e+04', 'step_cluster_tokens_per_second': '2.567e+04', 'avg_cluster_tokens_per_second': '2.551e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.056', 'grad_norm': '1.695', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 486758, 'num_attended_tokens_seen': '6.717e+05', 'entropy': '1.038', 'mean_token_accuracy': '0.6983', 'epoch': '0.205', 'num_input_tokens_seen': 671744, 'train_runtime': '27.37', 'train_tokens_per_second': '2.454e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.567e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.567e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+
+ 42%|████▏     | 42/100 [00:28<00:37,  1.56it/s]
+ 43%|████▎     | 43/100 [00:28<00:36,  1.56it/s]
+
+
+ 43%|████▎     | 43/100 [00:28<00:36,  1.56it/s]
+ 44%|████▍     | 44/100 [00:29<00:35,  1.56it/s]
+
+
+ 44%|████▍     | 44/100 [00:29<00:35,  1.56it/s]
+ 45%|████▌     | 45/100 [00:29<00:35,  1.56it/s]
+
+
+ 45%|████▌     | 45/100 [00:29<00:35,  1.56it/s]
+ 46%|████▌     | 46/100 [00:30<00:34,  1.56it/s]
+
+
+ 46%|████▌     | 46/100 [00:30<00:34,  1.56it/s]
+ 47%|████▋     | 47/100 [00:31<00:33,  1.56it/s]
+
+
+ 47%|████▋     | 47/100 [00:31<00:33,  1.56it/s]
+ 48%|████▊     | 48/100 [00:31<00:33,  1.56it/s]
+
+
+ 48%|████▊     | 48/100 [00:31<00:33,  1.56it/s]
+ 49%|████▉     | 49/100 [00:32<00:32,  1.56it/s]
+
+
+ 49%|████▉     | 49/100 [00:32<00:32,  1.56it/s]
+ 50%|█████     | 50/100 [00:33<00:32,  1.56it/s]
+
+
+ 50%|█████     | 50/100 [00:33<00:32,  1.56it/s]
+ 51%|█████     | 51/100 [00:33<00:31,  1.56it/s]
+
+
+ 51%|█████     | 51/100 [00:33<00:31,  1.56it/s]
+ 52%|█████▏    | 52/100 [00:34<00:30,  1.56it/s]
+
+{'loss': '1.122', 'grad_norm': '1.594', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 500356, 'num_attended_tokens_seen': '6.881e+05', 'entropy': '1.111', 'mean_token_accuracy': '0.6873', 'epoch': '0.21', 'num_input_tokens_seen': 688128, 'train_runtime': '28.01', 'train_tokens_per_second': '2.456e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.544e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.544e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.104', 'grad_norm': '1.625', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 512754, 'num_attended_tokens_seen': '7.045e+05', 'entropy': '1.098', 'mean_token_accuracy': '0.6897', 'epoch': '0.215', 'num_input_tokens_seen': 704512, 'train_runtime': '28.65', 'train_tokens_per_second': '2.459e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.559e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.559e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.8967', 'grad_norm': '1.758', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 523691, 'num_attended_tokens_seen': '7.209e+05', 'entropy': '0.9339', 'mean_token_accuracy': '0.7394', 'epoch': '0.22', 'num_input_tokens_seen': 720896, 'train_runtime': '29.3', 'train_tokens_per_second': '2.461e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.553e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.553e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.031', 'grad_norm': '1.781', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 536154, 'num_attended_tokens_seen': '7.373e+05', 'entropy': '1.022', 'mean_token_accuracy': '0.7118', 'epoch': '0.225', 'num_input_tokens_seen': 737280, 'train_runtime': '29.94', 'train_tokens_per_second': '2.462e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.54e+04', 'avg_tokens_per_second': '2.551e+04', 'step_cluster_tokens_per_second': '2.54e+04', 'avg_cluster_tokens_per_second': '2.551e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.079', 'grad_norm': '1.789', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 546486, 'num_attended_tokens_seen': '7.537e+05', 'entropy': '1.037', 'mean_token_accuracy': '0.6973', 'epoch': '0.23', 'num_input_tokens_seen': 753664, 'train_runtime': '30.58', 'train_tokens_per_second': '2.464e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.561e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.561e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.082', 'grad_norm': '1.742', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 557091, 'num_attended_tokens_seen': '7.7e+05', 'entropy': '1.075', 'mean_token_accuracy': '0.6916', 'epoch': '0.235', 'num_input_tokens_seen': 770048, 'train_runtime': '31.22', 'train_tokens_per_second': '2.466e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.562e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.562e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.9642', 'grad_norm': '1.594', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 568524, 'num_attended_tokens_seen': '7.864e+05', 'entropy': '0.9636', 'mean_token_accuracy': '0.7289', 'epoch': '0.24', 'num_input_tokens_seen': 786432, 'train_runtime': '31.86', 'train_tokens_per_second': '2.468e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.548e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.548e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.9295', 'grad_norm': '1.773', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 578078, 'num_attended_tokens_seen': '8.028e+05', 'entropy': '0.931', 'mean_token_accuracy': '0.726', 'epoch': '0.245', 'num_input_tokens_seen': 802816, 'train_runtime': '32.5', 'train_tokens_per_second': '2.47e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.573e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.573e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.211', 'grad_norm': '1.648', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 590850, 'num_attended_tokens_seen': '8.192e+05', 'entropy': '1.207', 'mean_token_accuracy': '0.6694', 'epoch': '0.25', 'num_input_tokens_seen': 819200, 'train_runtime': '33.14', 'train_tokens_per_second': '2.472e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.547e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.547e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.017', 'grad_norm': '1.602', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 602648, 'num_attended_tokens_seen': '8.356e+05', 'entropy': '1.032', 'mean_token_accuracy': '0.7089', 'epoch': '0.255', 'num_input_tokens_seen': 835584, 'train_runtime': '33.78', 'train_tokens_per_second': '2.473e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.564e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.564e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+
+ 52%|█████▏    | 52/100 [00:34<00:30,  1.56it/s]
+ 53%|█████▎    | 53/100 [00:35<00:30,  1.56it/s]
+
+
+ 53%|█████▎    | 53/100 [00:35<00:30,  1.56it/s]
+ 54%|█████▍    | 54/100 [00:35<00:29,  1.56it/s]
+
+
+ 54%|█████▍    | 54/100 [00:35<00:29,  1.56it/s]
+ 55%|█████▌    | 55/100 [00:36<00:28,  1.56it/s]
+
+
+ 55%|█████▌    | 55/100 [00:36<00:28,  1.56it/s]
+ 56%|█████▌    | 56/100 [00:36<00:28,  1.56it/s]
+
+
+ 56%|█████▌    | 56/100 [00:36<00:28,  1.56it/s]
+ 57%|█████▋    | 57/100 [00:37<00:27,  1.56it/s]
+
+
+ 57%|█████▋    | 57/100 [00:37<00:27,  1.56it/s]
+ 58%|█████▊    | 58/100 [00:38<00:27,  1.55it/s]
+
+
+ 58%|█████▊    | 58/100 [00:38<00:27,  1.55it/s]
+ 59%|█████▉    | 59/100 [00:38<00:26,  1.55it/s]
+
+
+ 59%|█████▉    | 59/100 [00:38<00:26,  1.55it/s]
+ 60%|██████    | 60/100 [00:39<00:25,  1.56it/s]
+
+
+ 60%|██████    | 60/100 [00:39<00:25,  1.56it/s]
+ 61%|██████    | 61/100 [00:40<00:24,  1.56it/s]
+
+
+ 61%|██████    | 61/100 [00:40<00:24,  1.56it/s]
+ 62%|██████▏   | 62/100 [00:40<00:24,  1.56it/s]
+
+{'loss': '1.009', 'grad_norm': '1.727', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 613574, 'num_attended_tokens_seen': '8.52e+05', 'entropy': '0.9717', 'mean_token_accuracy': '0.705', 'epoch': '0.26', 'num_input_tokens_seen': 851968, 'train_runtime': '34.42', 'train_tokens_per_second': '2.475e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.561e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.561e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.107', 'grad_norm': '1.711', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 626153, 'num_attended_tokens_seen': '8.684e+05', 'entropy': '1.106', 'mean_token_accuracy': '0.6855', 'epoch': '0.265', 'num_input_tokens_seen': 868352, 'train_runtime': '35.06', 'train_tokens_per_second': '2.476e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.555e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.555e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.006', 'grad_norm': '1.672', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 638779, 'num_attended_tokens_seen': '8.847e+05', 'entropy': '0.9503', 'mean_token_accuracy': '0.7081', 'epoch': '0.27', 'num_input_tokens_seen': 884736, 'train_runtime': '35.71', 'train_tokens_per_second': '2.477e+04', 'step_time_seconds': '0.65', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.526e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.526e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0004', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.9955', 'grad_norm': '1.742', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 649917, 'num_attended_tokens_seen': '9.011e+05', 'entropy': '0.9692', 'mean_token_accuracy': '0.7149', 'epoch': '0.275', 'num_input_tokens_seen': 901120, 'train_runtime': '36.35', 'train_tokens_per_second': '2.479e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.556e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.556e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.9947', 'grad_norm': '1.594', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 662328, 'num_attended_tokens_seen': '9.175e+05', 'entropy': '0.9986', 'mean_token_accuracy': '0.7142', 'epoch': '0.28', 'num_input_tokens_seen': 917504, 'train_runtime': '36.99', 'train_tokens_per_second': '2.48e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.562e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.562e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.09', 'grad_norm': '1.562', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 675392, 'num_attended_tokens_seen': '9.339e+05', 'entropy': '1.109', 'mean_token_accuracy': '0.6887', 'epoch': '0.285', 'num_input_tokens_seen': 933888, 'train_runtime': '37.63', 'train_tokens_per_second': '2.482e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.557e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.557e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0004', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.9932', 'grad_norm': '1.586', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 688468, 'num_attended_tokens_seen': '9.503e+05', 'entropy': '1.037', 'mean_token_accuracy': '0.7148', 'epoch': '0.29', 'num_input_tokens_seen': 950272, 'train_runtime': '38.28', 'train_tokens_per_second': '2.482e+04', 'step_time_seconds': '0.65', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.529e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.529e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0005', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.085', 'grad_norm': '1.625', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 700257, 'num_attended_tokens_seen': '9.667e+05', 'entropy': '1.079', 'mean_token_accuracy': '0.688', 'epoch': '0.295', 'num_input_tokens_seen': 966656, 'train_runtime': '38.93', 'train_tokens_per_second': '2.483e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.546e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.546e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.045', 'grad_norm': '1.664', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 712572, 'num_attended_tokens_seen': '9.83e+05', 'entropy': '1.02', 'mean_token_accuracy': '0.7026', 'epoch': '0.3', 'num_input_tokens_seen': 983040, 'train_runtime': '39.56', 'train_tokens_per_second': '2.485e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.572e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.572e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.014', 'grad_norm': '1.719', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 723232, 'num_attended_tokens_seen': '9.994e+05', 'entropy': '1.048', 'mean_token_accuracy': '0.7129', 'epoch': '0.305', 'num_input_tokens_seen': 999424, 'train_runtime': '40.2', 'train_tokens_per_second': '2.486e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.567e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.567e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+
+ 62%|██████▏   | 62/100 [00:40<00:24,  1.56it/s]
+ 63%|██████▎   | 63/100 [00:41<00:23,  1.56it/s]
+
+
+ 63%|██████▎   | 63/100 [00:41<00:23,  1.56it/s]
+ 64%|██████▍   | 64/100 [00:42<00:23,  1.56it/s]
+
+
+ 64%|██████▍   | 64/100 [00:42<00:23,  1.56it/s]
+ 65%|██████▌   | 65/100 [00:42<00:22,  1.56it/s]
+
+
+ 65%|██████▌   | 65/100 [00:42<00:22,  1.56it/s]
+ 66%|██████▌   | 66/100 [00:43<00:21,  1.56it/s]
+
+
+ 66%|██████▌   | 66/100 [00:43<00:21,  1.56it/s]
+ 67%|██████▋   | 67/100 [00:44<00:21,  1.56it/s]
+
+
+ 67%|██████▋   | 67/100 [00:44<00:21,  1.56it/s]
+ 68%|██████▊   | 68/100 [00:44<00:20,  1.56it/s]
+
+
+ 68%|██████▊   | 68/100 [00:44<00:20,  1.56it/s]
+ 69%|██████▉   | 69/100 [00:45<00:19,  1.55it/s]
+
+
+ 69%|██████▉   | 69/100 [00:45<00:19,  1.55it/s]
+ 70%|███████   | 70/100 [00:45<00:19,  1.56it/s]
+
+
+ 70%|███████   | 70/100 [00:45<00:19,  1.56it/s]
+ 71%|███████   | 71/100 [00:46<00:18,  1.56it/s]
+
+
+ 71%|███████   | 71/100 [00:46<00:18,  1.56it/s]
+ 72%|███████▏  | 72/100 [00:47<00:17,  1.56it/s]
+
+{'loss': '1.022', 'grad_norm': '1.602', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 735688, 'num_attended_tokens_seen': '1.016e+06', 'entropy': '1.012', 'mean_token_accuracy': '0.6985', 'epoch': '0.31', 'num_input_tokens_seen': 1015808, 'train_runtime': '40.84', 'train_tokens_per_second': '2.487e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.548e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.548e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.004', 'grad_norm': '1.672', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 747784, 'num_attended_tokens_seen': '1.032e+06', 'entropy': '0.9702', 'mean_token_accuracy': '0.7156', 'epoch': '0.315', 'num_input_tokens_seen': 1032192, 'train_runtime': '41.48', 'train_tokens_per_second': '2.488e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.56e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.56e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.17', 'grad_norm': '1.727', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 760123, 'num_attended_tokens_seen': '1.049e+06', 'entropy': '1.12', 'mean_token_accuracy': '0.6832', 'epoch': '0.32', 'num_input_tokens_seen': 1048576, 'train_runtime': '42.12', 'train_tokens_per_second': '2.489e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.563e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.563e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.9787', 'grad_norm': '1.672', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 771662, 'num_attended_tokens_seen': '1.065e+06', 'entropy': '0.9644', 'mean_token_accuracy': '0.7111', 'epoch': '0.325', 'num_input_tokens_seen': 1064960, 'train_runtime': '42.76', 'train_tokens_per_second': '2.49e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.566e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.566e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0004', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.218', 'grad_norm': '1.695', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 784641, 'num_attended_tokens_seen': '1.081e+06', 'entropy': '1.229', 'mean_token_accuracy': '0.6624', 'epoch': '0.33', 'num_input_tokens_seen': 1081344, 'train_runtime': '43.4', 'train_tokens_per_second': '2.491e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.548e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.548e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0005', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.9346', 'grad_norm': '1.516', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 797375, 'num_attended_tokens_seen': '1.098e+06', 'entropy': '0.9472', 'mean_token_accuracy': '0.731', 'epoch': '0.335', 'num_input_tokens_seen': 1097728, 'train_runtime': '44.05', 'train_tokens_per_second': '2.492e+04', 'step_time_seconds': '0.65', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.533e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.533e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.9698', 'grad_norm': '1.523', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 810164, 'num_attended_tokens_seen': '1.114e+06', 'entropy': '0.9853', 'mean_token_accuracy': '0.7194', 'epoch': '0.34', 'num_input_tokens_seen': 1114112, 'train_runtime': '44.69', 'train_tokens_per_second': '2.493e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.544e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.544e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.062', 'grad_norm': '1.648', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 822591, 'num_attended_tokens_seen': '1.13e+06', 'entropy': '1.081', 'mean_token_accuracy': '0.6929', 'epoch': '0.345', 'num_input_tokens_seen': 1130496, 'train_runtime': '45.34', 'train_tokens_per_second': '2.493e+04', 'step_time_seconds': '0.65', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.531e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.531e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.081', 'grad_norm': '2.094', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 834714, 'num_attended_tokens_seen': '1.147e+06', 'entropy': '1.083', 'mean_token_accuracy': '0.6877', 'epoch': '0.35', 'num_input_tokens_seen': 1146880, 'train_runtime': '45.98', 'train_tokens_per_second': '2.494e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.562e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.562e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.018', 'grad_norm': '1.547', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 846601, 'num_attended_tokens_seen': '1.163e+06', 'entropy': '1', 'mean_token_accuracy': '0.7085', 'epoch': '0.355', 'num_input_tokens_seen': 1163264, 'train_runtime': '46.62', 'train_tokens_per_second': '2.495e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.557e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.557e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+
+ 72%|███████▏  | 72/100 [00:47<00:17,  1.56it/s]
+ 73%|███████▎  | 73/100 [00:47<00:17,  1.56it/s]
+
+
+ 73%|███████▎  | 73/100 [00:47<00:17,  1.56it/s]
+ 74%|███████▍  | 74/100 [00:48<00:16,  1.56it/s]
+
+
+ 74%|███████▍  | 74/100 [00:48<00:16,  1.56it/s]
+ 75%|███████▌  | 75/100 [00:49<00:16,  1.56it/s]
+
+
+ 75%|███████▌  | 75/100 [00:49<00:16,  1.56it/s]
+ 76%|███████▌  | 76/100 [00:49<00:15,  1.56it/s]
+
+
+ 76%|███████▌  | 76/100 [00:49<00:15,  1.56it/s]
+ 77%|███████▋  | 77/100 [00:50<00:14,  1.56it/s]
+
+
+ 77%|███████▋  | 77/100 [00:50<00:14,  1.56it/s]
+ 78%|███████▊  | 78/100 [00:51<00:14,  1.56it/s]
+
+
+ 78%|███████▊  | 78/100 [00:51<00:14,  1.56it/s]
+ 79%|███████▉  | 79/100 [00:51<00:13,  1.55it/s]
+
+
+ 79%|███████▉  | 79/100 [00:51<00:13,  1.55it/s]
+ 80%|████████  | 80/100 [00:52<00:12,  1.55it/s]
+
+
+ 80%|████████  | 80/100 [00:52<00:12,  1.55it/s]
+ 81%|████████  | 81/100 [00:53<00:12,  1.56it/s]
+
+
+ 81%|████████  | 81/100 [00:53<00:12,  1.56it/s]
+ 82%|████████▏ | 82/100 [00:53<00:11,  1.56it/s]
+
+{'loss': '1.024', 'grad_norm': '1.695', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 859337, 'num_attended_tokens_seen': '1.18e+06', 'entropy': '1.017', 'mean_token_accuracy': '0.7063', 'epoch': '0.36', 'num_input_tokens_seen': 1179648, 'train_runtime': '47.26', 'train_tokens_per_second': '2.496e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.56e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.56e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0003', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.9775', 'grad_norm': '1.625', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 870566, 'num_attended_tokens_seen': '1.196e+06', 'entropy': '0.9424', 'mean_token_accuracy': '0.7106', 'epoch': '0.365', 'num_input_tokens_seen': 1196032, 'train_runtime': '47.9', 'train_tokens_per_second': '2.497e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.568e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.568e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.054', 'grad_norm': '1.68', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 882040, 'num_attended_tokens_seen': '1.212e+06', 'entropy': '1.031', 'mean_token_accuracy': '0.7004', 'epoch': '0.37', 'num_input_tokens_seen': 1212416, 'train_runtime': '48.54', 'train_tokens_per_second': '2.498e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.547e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.547e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0004', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.9983', 'grad_norm': '1.602', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 893899, 'num_attended_tokens_seen': '1.229e+06', 'entropy': '0.9643', 'mean_token_accuracy': '0.7082', 'epoch': '0.375', 'num_input_tokens_seen': 1228800, 'train_runtime': '49.18', 'train_tokens_per_second': '2.498e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.562e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.562e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.083', 'grad_norm': '1.57', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 906092, 'num_attended_tokens_seen': '1.245e+06', 'entropy': '1.074', 'mean_token_accuracy': '0.6886', 'epoch': '0.38', 'num_input_tokens_seen': 1245184, 'train_runtime': '49.83', 'train_tokens_per_second': '2.499e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.548e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.548e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.067', 'grad_norm': '1.578', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 917851, 'num_attended_tokens_seen': '1.262e+06', 'entropy': '1.087', 'mean_token_accuracy': '0.6985', 'epoch': '0.385', 'num_input_tokens_seen': 1261568, 'train_runtime': '50.47', 'train_tokens_per_second': '2.5e+04', 'step_time_seconds': '0.65', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.54e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.54e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.083', 'grad_norm': '1.625', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 929817, 'num_attended_tokens_seen': '1.278e+06', 'entropy': '1.093', 'mean_token_accuracy': '0.7065', 'epoch': '0.39', 'num_input_tokens_seen': 1277952, 'train_runtime': '51.11', 'train_tokens_per_second': '2.5e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.556e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.556e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.257', 'grad_norm': '1.68', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 942181, 'num_attended_tokens_seen': '1.294e+06', 'entropy': '1.267', 'mean_token_accuracy': '0.6511', 'epoch': '0.395', 'num_input_tokens_seen': 1294336, 'train_runtime': '51.76', 'train_tokens_per_second': '2.501e+04', 'step_time_seconds': '0.65', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.525e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.525e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.9942', 'grad_norm': '1.492', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 955578, 'num_attended_tokens_seen': '1.311e+06', 'entropy': '1.026', 'mean_token_accuracy': '0.7104', 'epoch': '0.4', 'num_input_tokens_seen': 1310720, 'train_runtime': '52.4', 'train_tokens_per_second': '2.501e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.548e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.548e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.9447', 'grad_norm': '1.594', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 966552, 'num_attended_tokens_seen': '1.327e+06', 'entropy': '0.9755', 'mean_token_accuracy': '0.7248', 'epoch': '0.405', 'num_input_tokens_seen': 1327104, 'train_runtime': '53.04', 'train_tokens_per_second': '2.502e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.571e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.571e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+
+ 82%|████████▏ | 82/100 [00:53<00:11,  1.56it/s]
+ 83%|████████▎ | 83/100 [00:54<00:10,  1.56it/s]
+
+
+ 83%|████████▎ | 83/100 [00:54<00:10,  1.56it/s]
+ 84%|████████▍ | 84/100 [00:54<00:10,  1.56it/s]
+
+
+ 84%|████████▍ | 84/100 [00:54<00:10,  1.56it/s]
+ 85%|████████▌ | 85/100 [00:55<00:09,  1.56it/s]
+
+
+ 85%|████████▌ | 85/100 [00:55<00:09,  1.56it/s]
+ 86%|████████▌ | 86/100 [00:56<00:08,  1.56it/s]
+
+
+ 86%|████████▌ | 86/100 [00:56<00:08,  1.56it/s]
+ 87%|████████▋ | 87/100 [00:56<00:08,  1.56it/s]
+
+
+ 87%|████████▋ | 87/100 [00:56<00:08,  1.56it/s]
+ 88%|████████▊ | 88/100 [00:57<00:07,  1.56it/s]
+
+
+ 88%|████████▊ | 88/100 [00:57<00:07,  1.56it/s]
+ 89%|████████▉ | 89/100 [00:58<00:07,  1.56it/s]
+
+
+ 89%|████████▉ | 89/100 [00:58<00:07,  1.56it/s]
+ 90%|█████████ | 90/100 [00:58<00:06,  1.55it/s]
+
+
+ 90%|█████████ | 90/100 [00:58<00:06,  1.55it/s]
+ 91%|█████████ | 91/100 [00:59<00:05,  1.56it/s]
+
+
+ 91%|█████████ | 91/100 [00:59<00:05,  1.56it/s]
+ 92%|█████████▏| 92/100 [01:00<00:05,  1.56it/s]
+
+{'loss': '1.01', 'grad_norm': '1.797', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 977021, 'num_attended_tokens_seen': '1.343e+06', 'entropy': '0.9868', 'mean_token_accuracy': '0.7072', 'epoch': '0.41', 'num_input_tokens_seen': 1343488, 'train_runtime': '53.68', 'train_tokens_per_second': '2.503e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.563e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.563e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.08', 'grad_norm': '1.617', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 989786, 'num_attended_tokens_seen': '1.36e+06', 'entropy': '1.03', 'mean_token_accuracy': '0.693', 'epoch': '0.415', 'num_input_tokens_seen': 1359872, 'train_runtime': '54.32', 'train_tokens_per_second': '2.503e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.556e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.556e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.9999', 'grad_norm': '1.508', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 1001963, 'num_attended_tokens_seen': '1.376e+06', 'entropy': '0.9489', 'mean_token_accuracy': '0.711', 'epoch': '0.42', 'num_input_tokens_seen': 1376256, 'train_runtime': '54.96', 'train_tokens_per_second': '2.504e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.558e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.558e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.049', 'grad_norm': '1.727', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 1013642, 'num_attended_tokens_seen': '1.393e+06', 'entropy': '1.057', 'mean_token_accuracy': '0.6981', 'epoch': '0.425', 'num_input_tokens_seen': 1392640, 'train_runtime': '55.6', 'train_tokens_per_second': '2.505e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.555e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.555e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.9196', 'grad_norm': '1.594', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 1024001, 'num_attended_tokens_seen': '1.409e+06', 'entropy': '0.923', 'mean_token_accuracy': '0.7381', 'epoch': '0.43', 'num_input_tokens_seen': 1409024, 'train_runtime': '56.24', 'train_tokens_per_second': '2.505e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.564e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.564e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0003', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.015', 'grad_norm': '1.461', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 1037473, 'num_attended_tokens_seen': '1.425e+06', 'entropy': '1.013', 'mean_token_accuracy': '0.7017', 'epoch': '0.435', 'num_input_tokens_seen': 1425408, 'train_runtime': '56.89', 'train_tokens_per_second': '2.506e+04', 'step_time_seconds': '0.65', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.54e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.54e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.069', 'grad_norm': '1.656', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 1049868, 'num_attended_tokens_seen': '1.442e+06', 'entropy': '1.104', 'mean_token_accuracy': '0.7013', 'epoch': '0.44', 'num_input_tokens_seen': 1441792, 'train_runtime': '57.53', 'train_tokens_per_second': '2.506e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.54e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.54e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.8942', 'grad_norm': '1.484', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 1062096, 'num_attended_tokens_seen': '1.458e+06', 'entropy': '0.8654', 'mean_token_accuracy': '0.7359', 'epoch': '0.445', 'num_input_tokens_seen': 1458176, 'train_runtime': '58.17', 'train_tokens_per_second': '2.507e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.563e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.563e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.047', 'grad_norm': '1.531', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 1075619, 'num_attended_tokens_seen': '1.475e+06', 'entropy': '1.017', 'mean_token_accuracy': '0.7083', 'epoch': '0.45', 'num_input_tokens_seen': 1474560, 'train_runtime': '58.82', 'train_tokens_per_second': '2.507e+04', 'step_time_seconds': '0.65', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.522e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.522e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.9975', 'grad_norm': '1.5', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 1089121, 'num_attended_tokens_seen': '1.491e+06', 'entropy': '0.9778', 'mean_token_accuracy': '0.716', 'epoch': '0.455', 'num_input_tokens_seen': 1490944, 'train_runtime': '59.46', 'train_tokens_per_second': '2.507e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.558e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.558e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+
+ 92%|█████████▏| 92/100 [01:00<00:05,  1.56it/s]
+ 93%|█████████▎| 93/100 [01:00<00:04,  1.56it/s]
+
+
+ 93%|█████████▎| 93/100 [01:00<00:04,  1.56it/s]
+ 94%|█████████▍| 94/100 [01:01<00:03,  1.56it/s]
+
+
+ 94%|█████████▍| 94/100 [01:01<00:03,  1.56it/s]
+ 95%|█████████▌| 95/100 [01:02<00:03,  1.56it/s]
+
+
+ 95%|█████████▌| 95/100 [01:02<00:03,  1.56it/s]
+ 96%|█████████▌| 96/100 [01:02<00:02,  1.56it/s]
+
+
+ 96%|█████████▌| 96/100 [01:02<00:02,  1.56it/s]
+ 97%|█████████▋| 97/100 [01:03<00:01,  1.56it/s]
+
+
+ 97%|█████████▋| 97/100 [01:03<00:01,  1.56it/s]
+ 98%|█████████▊| 98/100 [01:03<00:01,  1.56it/s]
+
+
+ 98%|█████████▊| 98/100 [01:03<00:01,  1.56it/s]
+ 99%|█████████▉| 99/100 [01:04<00:00,  1.56it/s]
+
+
+ 99%|█████████▉| 99/100 [01:04<00:00,  1.56it/s]
+100%|██████████| 100/100 [01:05<00:00,  1.56it/s]
+
+
+100%|██████████| 100/100 [01:05<00:00,  1.56it/s][INFO|trainer.py:2003] [clock] >>
+
+Training completed. Do not forget to share your model on huggingface.co/models =)
+
+
+
+
+
+100%|██████████| 100/100 [01:05<00:00,  1.56it/s]{'loss': '1.07', 'grad_norm': '1.727', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 1099897, 'num_attended_tokens_seen': '1.507e+06', 'entropy': '1.064', 'mean_token_accuracy': '0.6959', 'epoch': '0.46', 'num_input_tokens_seen': 1507328, 'train_runtime': '60.1', 'train_tokens_per_second': '2.508e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.566e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.566e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.9112', 'grad_norm': '1.406', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 1112856, 'num_attended_tokens_seen': '1.524e+06', 'entropy': '0.9457', 'mean_token_accuracy': '0.7356', 'epoch': '0.465', 'num_input_tokens_seen': 1523712, 'train_runtime': '60.74', 'train_tokens_per_second': '2.508e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.546e+04', 'avg_tokens_per_second': '2.552e+04', 'step_cluster_tokens_per_second': '2.546e+04', 'avg_cluster_tokens_per_second': '2.552e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.077', 'grad_norm': '1.555', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 1125627, 'num_attended_tokens_seen': '1.54e+06', 'entropy': '1.107', 'mean_token_accuracy': '0.6932', 'epoch': '0.47', 'num_input_tokens_seen': 1540096, 'train_runtime': '61.38', 'train_tokens_per_second': '2.509e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.57e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.57e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.176', 'grad_norm': '1.75', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 1137985, 'num_attended_tokens_seen': '1.556e+06', 'entropy': '1.177', 'mean_token_accuracy': '0.6782', 'epoch': '0.475', 'num_input_tokens_seen': 1556480, 'train_runtime': '62.02', 'train_tokens_per_second': '2.51e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.564e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.564e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.006', 'grad_norm': '1.492', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 1151064, 'num_attended_tokens_seen': '1.573e+06', 'entropy': '0.9916', 'mean_token_accuracy': '0.7137', 'epoch': '0.48', 'num_input_tokens_seen': 1572864, 'train_runtime': '62.66', 'train_tokens_per_second': '2.51e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.547e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.547e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.016', 'grad_norm': '1.633', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 1162886, 'num_attended_tokens_seen': '1.589e+06', 'entropy': '1.009', 'mean_token_accuracy': '0.713', 'epoch': '0.485', 'num_input_tokens_seen': 1589248, 'train_runtime': '63.3', 'train_tokens_per_second': '2.511e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.57e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.57e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.9486', 'grad_norm': '1.688', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 1174067, 'num_attended_tokens_seen': '1.606e+06', 'entropy': '0.9191', 'mean_token_accuracy': '0.7227', 'epoch': '0.49', 'num_input_tokens_seen': 1605632, 'train_runtime': '63.94', 'train_tokens_per_second': '2.511e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.556e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.556e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '1.023', 'grad_norm': '1.695', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 1185520, 'num_attended_tokens_seen': '1.622e+06', 'entropy': '0.9972', 'mean_token_accuracy': '0.704', 'epoch': '0.495', 'num_input_tokens_seen': 1622016, 'train_runtime': '64.58', 'train_tokens_per_second': '2.512e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.559e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.559e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0001', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'loss': '0.9474', 'grad_norm': '1.625', 'learning_rate': '2e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 1196653, 'num_attended_tokens_seen': '1.638e+06', 'entropy': '0.9379', 'mean_token_accuracy': '0.7224', 'epoch': '0.5', 'num_input_tokens_seen': 1638400, 'train_runtime': '65.22', 'train_tokens_per_second': '2.512e+04', 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.565e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.565e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+{'train_runtime': '65.26', 'train_samples_per_second': '24.52', 'train_steps_per_second': '1.532', 'train_loss': '1.053', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 1196653, 'epoch': '0.5', 'num_input_tokens_seen': 1638400, 'step_time_seconds': '0.64', 'avg_step_time_seconds': '0.64', 'step_tokens_per_second': '2.565e+04', 'avg_tokens_per_second': '2.553e+04', 'step_cluster_tokens_per_second': '2.565e+04', 'avg_cluster_tokens_per_second': '2.553e+04', 'step_data_wait_seconds': '0.0002', 'avg_data_wait_seconds': '0.0002', 'allocated_gb': '22.54', 'reserved_gb': '93.78', 'peak_allocated_gb': '92.71', 'training_peak_allocated_gb': '92.71'}
+[recording] RESULT {"tokens_per_second_per_gpu": 25606.546768109863, "peak_mem_allocated_gib": 92.71463203430176, "num_steps": 100}
+
+100%|██████████| 100/100 [01:06<00:00,  1.51it/s]
+[clock] - INFO - halo.entrypoints.script - SFT training completed successfully!

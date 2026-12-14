@@ -6,7 +6,8 @@ The preparation path verifies the tokenizer files and live tokenizer state. Nati
 
 - [Reproduce the CPU16 result](#public-cpu-checkouts)
 - [Verify the combined release](#combined-release-checks)
-- [Try the opt-in H200 training path](#how-the-training-path-works)
+- [Reproduce the combined H200 grid](#reproduce-the-combined-h200-grid)
+- [Review the earlier H200 diagnostic](#reproduce-the-4096x1-diagnostic)
 - [Inspect the historical H200 grid](#replay-the-archived-report)
 
 ## Public CPU checkouts
@@ -151,13 +152,9 @@ rebuild that tree from the public checkout and verify the unchanged stock kit an
 ```bash
 set -e
 cd "$work/source"
-projected=$(
-  {
-    git ls-tree HEAD | awk -F '\t' '$2 != "competition"'
-    git ls-tree "$base" -- competition
-  } | git mktree
-)
-test "$projected" = 5f248eb1dd0494251b5b664e5b01936c5d7df17d
+projected=$(python -B competition/recreate-neutral.py combined-grid)
+test "$projected" = cf33327dd7d665ad456713d8bc1b211bec775c18
+test "$(git rev-parse "$projected^{tree}")" = 5f248eb1dd0494251b5b664e5b01936c5d7df17d
 git diff --exit-code "$base" HEAD -- scripts/benchmarks/reference tests/cpu/conventions tests/common tests/conftest.py
 ```
 
@@ -216,23 +213,101 @@ python -B -m pytest -q -m cpu -p no:cacheprovider -rfsE \
   tests/cpu/data/test_qwen3_native_preparation.py tests/cpu/model_loading/test_qwen3_fp8_sft.py
 ```
 
-The separate H200 diagnostic used Halo Hopper 1.3.0 and passed all four registered
-GPU assertions with zero skips. They cover layout casts, nonfinite casts, nonfinite
-products and installed projections through a BF16 optimizer update and state reload.
-The diagnostic checkout used the same runtime files and the earlier CPU publication
-test fixture. [GPU checks and source](artifacts/qwen3-4b-sft-4096x1-diagnostic/README.md)
+Both combined H200 jobs used Halo Hopper 1.3.0 and passed all four registered GPU assertions
+with zero skips. They cover layout casts, nonfinite casts, nonfinite products and installed
+projections through a BF16 optimizer update and state reload. The earlier diagnostic used
+the same runtime files and an older CPU publication test fixture. [Combined GPU checks](artifacts/qwen3-4b-sft-combined/device-check.txt) · [Earlier diagnostic](artifacts/qwen3-4b-sft-4096x1-diagnostic/README.md)
 
 ## How the training path works
 
 Set `HALO_QWEN3_SFT_FP8_DUAL=1` to enable selected FP8 products for supported single-rank, dense Qwen3 full SFT on H200. One cast writes the input in row and column layouts with a shared scale. Forward and backward matrix products return BF16. Halo warms the products before installing the projections and keeps the original BF16 parameters and AdamWBF16 moments. The default is stock BF16. Unsupported configurations and unwarmed shapes use BF16 with a warning. [Cast](../halo/kernels/fp8_dual_cast.py) · [Products](../halo/kernels/fp8_linear.py) · [Installation](../halo/model_loading/qwen3_fp8.py)
 
-On the combined source at 4,096 tokens and batch one, the steady rate rose **2.99% cold** and **3.76% cached**. The first comparable pair finished 406.975 seconds after job start, and all four commands finished after 462.073 seconds. Cold command wall time was **10.46% slower**, and cached wall time was nearly flat at **0.27% faster**. The steady clock covers steps 6–100. The wall clock includes work such as downloads and model loading. [Absolute rates and clocks](artifacts/qwen3-4b-sft-4096x1-diagnostic/README.md)
+## Reproduce the combined H200 grid
 
-Both combined launches activated 180 projections with zero fallback markers. All four launches used the same 100 ordered rows and exact labels and batch digests. Each of the 398 optimizer parameters was stepped once per update. The device test verified BF16 weights and moments through an optimizer step and state reload. The stock loss bands passed using the two stock launches as the reference. The step-one band has a 1% minimum widening, and the later band has a 5% minimum at this shape, with the same stock spread rule. Each combined launch's mean loss over steps 2–100 was within 0.5% of the stock average. These checks cover the measured recipe and window. [Stock loss checks](../scripts/benchmarks/reference/judging.py) · [Diagnostic summary](artifacts/qwen3-4b-sft-4096x1-diagnostic/diagnostic.json)
+The full stock SFT grid measured **11.45% higher steady throughput** across nine fitting shapes on one H200. Both revisions ran out of memory at 32k. A separate cold `4096x1` pair published 260.575 seconds after job start, before the 7,248.9-second grid. Full training duration is unmeasured. [All points and stock checks](artifacts/qwen3-4b-sft-combined/report.txt) · [Cold clocks and four-launch estimate](artifacts/qwen3-4b-sft-combined/README.md#early-cold-pair)
+
+Use the Linux amd64 Halo Hopper 1.3.0 image at `public.ecr.aws/whitecircle/halo@sha256:aaeab65bf047504335f83964f88e41575e0d7d4b7e3562392b68f297701425c5` with one visible H200. Set `MOUNTED_SCRATCH` to a writable volume mounted at that absolute path inside the container. Run the blocks in the same shell. The clone, both worktrees and the scratch caches live under that mount.
+
+```bash
+set -e
+work=$(mktemp -d "${MOUNTED_SCRATCH:?}/qwen-sft-grid.XXXXXXXX")
+git clone -c core.autocrlf=false -c core.eol=lf --single-branch --no-tags \
+  --branch submit/opt-hf https://github.com/saeedamiri/halo.git "$work/source"
+cd "$work/source"
+base=d18283633f241412d888c2d9a3c3858698be38bd
+combined=$(python -B competition/recreate-neutral.py combined-grid)
+test "$combined" = cf33327dd7d665ad456713d8bc1b211bec775c18
+test "$(git rev-parse "$combined^{tree}")" = 5f248eb1dd0494251b5b664e5b01936c5d7df17d
+git diff --exit-code 199dfec6da442171519841e6f8a56ebd85da3bd9 "$combined" -- . ':(exclude)competition'
+git diff --exit-code "$combined" HEAD -- . ':(exclude)competition'
+git diff --exit-code "$base" "$combined" -- competition scripts/benchmarks/reference
+git worktree add --detach "$work/stock" "$base"
+git worktree add --detach "$work/combined" "$combined"
+```
+
+The stock kit fetches [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/tree/cdbee75f17c01a7cc42f958dc650907174af0554) and [UltraChat `train_sft`](https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k/tree/8049631c405ae6576f93f445c6b8166f76f5505a) at pinned revisions. Both seeds are 42. The row runs 100 completion-only updates with Liger and FlashAttention 3, with PEFT and gradient checkpointing off. The paired run builds canonical data on stock for both sides. [Stock row config](../scripts/benchmarks/reference/configs/qwen3-4b-sft-1gpu.yaml)
+
+```bash
+set -e
+run_h200() (
+  tree=$1
+  scratch=$2
+  shift 2
+  cd "$tree"
+  export HOME="$scratch/home" TMPDIR="$scratch/tmp" XDG_CACHE_HOME="$scratch/cache"
+  export HF_HOME="$scratch/hf" HF_DATASETS_CACHE="$scratch/datasets"
+  export TRITON_CACHE_DIR="$scratch/triton" TORCHINDUCTOR_CACHE_DIR="$scratch/inductor"
+  export CUDA_CACHE_PATH="$scratch/cuda" HALO_DATA_ROOT="$scratch" PYTHONPATH="$PWD"
+  export CUDA_HOME=/usr/local/cuda CPATH=/usr/local/cuda/include LIBRARY_PATH=/usr/local/cuda/lib64/stubs
+  export TRITON_PTXAS_PATH="$CUDA_HOME/bin/ptxas" TRITON_CUOBJDUMP_PATH="$CUDA_HOME/bin/cuobjdump"
+  export TRITON_NVDISASM_PATH="$CUDA_HOME/bin/nvdisasm" TRITON_CUDACRT_PATH="$CUDA_HOME/include"
+  export TRITON_CUDART_PATH="$CUDA_HOME/include" TRITON_CUPTI_LIB_PATH="$CUDA_HOME/lib64"
+  export TRITON_CUPTI_INCLUDE_PATH="$CUDA_HOME/include" HF_HUB_DISABLE_IMPLICIT_TOKEN=1
+  export HALO_QWEN3_SFT_FP8_DUAL=1 GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0 PYTHONDONTWRITEBYTECODE=1
+  unset HF_TOKEN HF_HUB_CACHE HUGGINGFACE_HUB_CACHE HF_HUB_OFFLINE HF_DATASETS_OFFLINE TRANSFORMERS_OFFLINE
+  mkdir -p "$HOME" "$TMPDIR"
+  test -z "$(git status --porcelain --untracked-files=all)"
+  "$@"
+)
+
+kit=scripts/benchmarks/reference/compare.py
+row=qwen3-4b-sft-1gpu
+run_h200 "$work/combined" "$work/device" \
+  torchrun --standalone --nproc_per_node=1 tests/gpu/kernels/test_qwen3_fp8_linear.py
+
+for side in stock combined; do
+  scratch="$work/cold-$side"
+  time run_h200 "$work/$side" "$scratch" python -B -u "$kit" measure "$row" \
+    --point 4096x1 --root "$scratch/data" --out "$scratch/out"
+done
+
+sweep="$work/grid"
+run_h200 "$work/combined" "$sweep" python -B -u "$kit" run "$row" \
+  --base "$base" --points all --repeats 3 --root "$sweep/data" --out "$sweep/reference"
+run_h200 "$work/combined" "$sweep" python -B -u "$kit" report "$sweep/reference"
+```
+
+### Replay the combined report
+
+From the public clone root, run these commands with the pinned image's Python. Report replay uses the archived result and needs no GPU or data downloads.
+
+```bash
+set -e
+archive=competition/artifacts/qwen3-4b-sft-combined
+(cd "$archive" && sha256sum -c SHA256SUMS)
+report=$(mktemp)
+trap 'rm -f -- "$report"' EXIT
+python -B scripts/benchmarks/reference/compare.py report "$archive/reference" > "$report"
+cmp "$archive/report.txt" "$report"
+```
 
 ## Reproduce the 4096x1 diagnostic
 
-Use the Linux amd64 Halo Hopper 1.3.0 image at `public.ecr.aws/whitecircle/halo@sha256:aaeab65bf047504335f83964f88e41575e0d7d4b7e3562392b68f297701425c5` with one visible H200. Mount a writable scratch volume and set `MOUNTED_SCRATCH` to its absolute path inside the container. Run both blocks in the same container shell so the worktrees and the clone's Git metadata stay visible at their original paths. The CPU publication fixture is the only difference between the combined measurement and the current checkout outside the hand-in files.
+In the earlier combined diagnostic at 4,096 tokens and batch one, the steady rate rose **2.99% cold** and **3.76% cached**. The first comparable pair finished 406.975 seconds after job start, and all four commands finished after 462.073 seconds. Cold command wall time was **10.46% slower**, and cached wall time was **0.27% faster**. The steady clock covers steps 6–100. The wall clock includes work such as downloads and model loading. [Absolute rates and clocks](artifacts/qwen3-4b-sft-4096x1-diagnostic/README.md)
+
+Both combined launches activated 180 projections with zero fallback markers. All four launches used the same 100 ordered rows and exact labels and batch digests. Each of the 398 optimizer parameters was stepped once per update. The device test verified BF16 weights and moments through an optimizer step and state reload. The stock loss bands passed using the two stock launches as the reference. The step-one band has a 1% minimum widening, and the later band has a 5% minimum at this shape, with the same stock spread rule. Each combined launch's mean loss over steps 2–100 was within 0.5% of the stock average. These checks cover the measured recipe and window. [Stock loss checks](../scripts/benchmarks/reference/judging.py) · [Diagnostic summary](artifacts/qwen3-4b-sft-4096x1-diagnostic/diagnostic.json)
+
+Use the [same Hopper image and scratch setup](#reproduce-the-combined-h200-grid) as the combined grid. Run both blocks in the same container shell. The diagnostic source uses the earlier CPU publication fixture.
 
 ```bash
 set -e
@@ -251,8 +326,6 @@ git worktree add --detach "$work/combined" "$combined"
 test "$(git -C "$work/stock" rev-parse HEAD)" = "$base"
 test "$(git -C "$work/combined" rev-parse HEAD)" = "$combined"
 ```
-
-The stock kit fetches [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/tree/cdbee75f17c01a7cc42f958dc650907174af0554) and [UltraChat `train_sft`](https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k/tree/8049631c405ae6576f93f445c6b8166f76f5505a) at their pinned revisions. Both seeds are 42. The config runs 100 completion-only updates with Liger and FlashAttention 3 and leaves PEFT and gradient checkpointing off. [Stock row config](../scripts/benchmarks/reference/configs/qwen3-4b-sft-1gpu.yaml)
 
 ```bash
 set -e

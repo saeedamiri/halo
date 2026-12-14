@@ -1,0 +1,19 @@
+[clock] - WARNING - halo.runtime.process_group - CUDA_DEVICE_MAX_CONNECTIONS is None; Expert Parallelism is validated with 1, the image default. Set it in the process environment: the driver latches it at initialization, so a Python-level override here is too late.
+[clock] - INFO - halo.runtime.process_group - World process group already has a >= timeout (0:30:00); not shortening to 0:30:00.
+[clock] - INFO - halo.runtime.filesystem - Shared-filesystem scope: {'DIST_SHARED_FILESYSTEM': 'shared', 'DIST_INPUT_SHARED_FILESYSTEM': 'shared', 'DIST_OUTPUT_SHARED_FILESYSTEM': 'shared'} (set DIST_SHARED_FILESYSTEM=0 for per-node local storage).
+[clock] - INFO - halo.runtime.process_group - Initialized distributed: backend=nccl timeout=0:30:00 world_size=1
+[Rank 0]   PASS: cast_layouts
+[Rank 0]   PASS: nonfinite_cast_layouts
+[Rank 0]   PASS: nonfinite_products
+[clock] - INFO - halo.model_loading.qwen3_fp8 - Enabled dual-layout FP8 compute on 180 Qwen3 SFT projections at 4096 tokens per micro-batch
+[clock] - WARNING - halo.kernels.fp8_linear - Qwen3 FP8 dual layout using BF16 for a training projection outside the warmed 4096-row layout
+[Rank 0]   PASS: sft_projections
+[Rank 0]
+--- checks ---
+[Rank 0]   cast_layouts: PASS
+[Rank 0]   nonfinite_cast_layouts: PASS
+[Rank 0]   nonfinite_products: PASS
+[Rank 0]   sft_projections: PASS
+[Rank 0]
+RESULT: PASS
+__HALO_TEST_RESULT__ {"status": "pass", "checks": {"cast_layouts": true, "nonfinite_cast_layouts": true, "nonfinite_products": true, "sft_projections": true}, "metrics": {}}
